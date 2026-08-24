@@ -14,6 +14,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="doctorCode"     column="doctor_code"     />
         <result property="title"          column="title"           />
         <result property="scheduleDate"   column="schedule_date"   />
+        <result property="scheduleStatus" column="schedule_status" />
         <result property="timeSlot"       column="time_slot"       />
         <result property="location"       column="location"        />
         <result property="totalNum"       column="total_num"       />
@@ -30,7 +31,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <sql id="selectHospitalScheduleSourceVo">
         select hss.source_id, hss.schedule_id, hss.department_id, hd.department_name,
                hss.doctor_id, hdoc.doctor_name, hdoc.doctor_code, hdoc.title,
-               hs.schedule_date, hs.time_slot, hs.location,
+               hs.schedule_date, hs.status as schedule_status, hs.time_slot, hs.location,
                hss.total_num, hss.remain_num, hss.status, hss.del_flag,
                hss.create_by, hss.create_time, hss.update_by, hss.update_time, hss.remark
         from hospital_schedule_source hss
@@ -55,6 +56,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="scheduleDate != null">
                 AND hs.schedule_date = #{scheduleDate}
             </if>
+            <if test="params.beginScheduleDate != null and params.beginScheduleDate != ''">
+                AND hs.schedule_date &gt;= #{params.beginScheduleDate}
+            </if>
+            <if test="params.scheduleStatus != null and params.scheduleStatus != ''">
+                AND hs.status = #{params.scheduleStatus}
+            </if>
+            <if test="params.remainPositive != null and params.remainPositive != ''">
+                AND hss.remain_num &gt; 0
+            </if>
             <if test="timeSlot != null and timeSlot != ''">
                 AND hs.time_slot = #{timeSlot}
             </if>
@@ -62,7 +72,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                 AND hss.status = #{status}
             </if>
         </where>
-        order by hs.schedule_date desc, hs.time_slot asc, hss.source_id desc
+        <choose>
+            <when test="params.beginScheduleDate != null and params.beginScheduleDate != ''">
+                order by hs.schedule_date asc, hs.time_slot asc, hss.source_id desc
+            </when>
+            <otherwise>
+                order by hs.schedule_date desc, hs.time_slot asc, hss.source_id desc
+            </otherwise>
+        </choose>
     </select>
 
     <select id="selectHospitalScheduleSourceBySourceId" parameterType="Long" resultMap="HospitalScheduleSourceResult">
@@ -128,6 +145,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           and del_flag = '0'
           and status = '0'
           and remain_num &gt; 0
+          and exists (
+              select 1
+              from hospital_schedule hs
+              where hs.schedule_id = hospital_schedule_source.schedule_id
+                and hs.del_flag = '0'
+                and hs.status = '0'
+                and hs.schedule_date &gt;= curdate()
+          )
     </update>
 
     <update id="increaseRemainNum" parameterType="Long">
@@ -141,24 +166,39 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </update>
 
     <update id="deleteHospitalScheduleSourceBySourceId" parameterType="Long">
-        update hospital_schedule_source set del_flag = '2', update_time = sysdate() where source_id = #{sourceId}
+        update hospital_schedule_source set status = '1', update_time = sysdate() where source_id = #{sourceId} and del_flag = '0'
     </update>
 
     <update id="deleteHospitalScheduleSourceBySourceIds" parameterType="Long">
-        update hospital_schedule_source set del_flag = '2', update_time = sysdate() where source_id in
+        update hospital_schedule_source set status = '1', update_time = sysdate() where del_flag = '0' and source_id in
         <foreach item="sourceId" collection="array" open="(" separator="," close=")">
             #{sourceId}
         </foreach>
     </update>
 
     <update id="deleteHospitalScheduleSourceByScheduleId" parameterType="Long">
-        update hospital_schedule_source set del_flag = '2', update_time = sysdate() where schedule_id = #{scheduleId}
+        update hospital_schedule_source set status = '1', update_time = sysdate() where schedule_id = #{scheduleId} and del_flag = '0'
     </update>
 
     <update id="deleteHospitalScheduleSourceByScheduleIds" parameterType="Long">
-        update hospital_schedule_source set del_flag = '2', update_time = sysdate() where schedule_id in
+        update hospital_schedule_source set status = '1', update_time = sysdate() where del_flag = '0' and schedule_id in
         <foreach item="scheduleId" collection="array" open="(" separator="," close=")">
             #{scheduleId}
         </foreach>
+    </update>
+
+    <update id="disableExpiredScheduleSources">
+        update hospital_schedule_source
+        set status = '1',
+            update_time = sysdate()
+        where del_flag = '0'
+          and status = '0'
+          and exists (
+              select 1
+              from hospital_schedule hs
+              where hs.schedule_id = hospital_schedule_source.schedule_id
+                and hs.del_flag = '0'
+                and hs.schedule_date &lt; curdate()
+          )
     </update>
 </mapper>

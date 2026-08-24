@@ -23,4 +23,6 @@ public interface HospitalScheduleMapper
     public int deleteHospitalScheduleByScheduleId(Long scheduleId);
 
     public int deleteHospitalScheduleByScheduleIds(Long[] scheduleIds);
+
+    public int disableExpiredSchedules();
 }

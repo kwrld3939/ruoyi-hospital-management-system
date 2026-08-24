@@ -54,6 +54,9 @@ public class HospitalScheduleSource extends BaseEntity
     @Excel(name = "排班日期", width = 30, dateFormat = "yyyy-MM-dd")
     private Date scheduleDate;
 
+    /** 排班状态（0正常 1停用） */
+    private String scheduleStatus;
+
     /** 时间段（1上午 2下午 3晚上） */
     @Excel(name = "时间段", readConverterExp = "1=上午,2=下午,3=晚上")
     private String timeSlot;
@@ -168,6 +171,16 @@ public class HospitalScheduleSource extends BaseEntity
         this.scheduleDate = scheduleDate;
     }
 
+    public String getScheduleStatus()
+    {
+        return scheduleStatus;
+    }
+
+    public void setScheduleStatus(String scheduleStatus)
+    {
+        this.scheduleStatus = scheduleStatus;
+    }
+
     public String getTimeSlot()
     {
         return timeSlot;
@@ -245,6 +258,7 @@ public class HospitalScheduleSource extends BaseEntity
             .append("doctorCode", getDoctorCode())
             .append("title", getTitle())
             .append("scheduleDate", getScheduleDate())
+            .append("scheduleStatus", getScheduleStatus())
             .append("timeSlot", getTimeSlot())
             .append("location", getLocation())
             .append("totalNum", getTotalNum())

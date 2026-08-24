@@ -25,4 +25,6 @@ public interface IHospitalScheduleService
     public boolean checkScheduleUnique(HospitalSchedule hospitalSchedule);
 
     public String checkScheduleBaseInfo(HospitalSchedule hospitalSchedule);
+
+    public int disableExpiredScheduleAndSource();
 }

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.exception.ServiceException;
+import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.uuid.Seq;
@@ -114,6 +115,7 @@ public class HospitalRegistrationServiceImpl implements IHospitalRegistrationSer
         for (Long registrationId : registrationIds)
         {
             HospitalRegistration registration = hospitalRegistrationMapper.selectHospitalRegistrationByRegistrationId(registrationId);
+            checkRegistrationCanDelete(registration);
             checkDoctorDataScope(registration);
         }
         return hospitalRegistrationMapper.deleteHospitalRegistrationByRegistrationIds(registrationIds);
@@ -123,6 +125,7 @@ public class HospitalRegistrationServiceImpl implements IHospitalRegistrationSer
     public int deleteHospitalRegistrationByRegistrationId(Long registrationId)
     {
         HospitalRegistration registration = hospitalRegistrationMapper.selectHospitalRegistrationByRegistrationId(registrationId);
+        checkRegistrationCanDelete(registration);
         checkDoctorDataScope(registration);
         return hospitalRegistrationMapper.deleteHospitalRegistrationByRegistrationId(registrationId);
     }
@@ -160,6 +163,23 @@ public class HospitalRegistrationServiceImpl implements IHospitalRegistrationSer
         if (!SOURCE_STATUS_BOOKABLE.equals(source.getStatus()))
         {
             return "号源不可预约";
+        }
+        if (!UserConstants.NORMAL.equals(source.getScheduleStatus()))
+        {
+            return "排班已停用";
+        }
+        if (StringUtils.isNull(source.getScheduleDate()))
+        {
+            return "排班日期不存在";
+        }
+        if (isBeforeToday(source.getScheduleDate()))
+        {
+            return "排班日期已过期";
+        }
+        if (StringUtils.isNotNull(hospitalRegistration.getVisitDate())
+            && !isSameDate(hospitalRegistration.getVisitDate(), source.getScheduleDate()))
+        {
+            return "预约日期必须等于排班日期";
         }
         if (source.getRemainNum() == null || source.getRemainNum() <= 0)
         {
@@ -207,6 +227,18 @@ public class HospitalRegistrationServiceImpl implements IHospitalRegistrationSer
         }
     }
 
+    private void checkRegistrationCanDelete(HospitalRegistration registration)
+    {
+        if (StringUtils.isNull(registration))
+        {
+            throw new ServiceException("预约挂号记录不存在");
+        }
+        if (!STATUS_CANCELLED.equals(registration.getStatus()))
+        {
+            throw new ServiceException("只能删除已取消的预约挂号记录");
+        }
+    }
+
     private String generateRegistrationNo()
     {
         String registrationNo;
@@ -216,5 +248,16 @@ public class HospitalRegistrationServiceImpl implements IHospitalRegistrationSer
         }
         while (StringUtils.isNotNull(hospitalRegistrationMapper.checkRegistrationNoUnique(registrationNo)));
         return registrationNo;
+    }
+
+    private boolean isBeforeToday(Date date)
+    {
+        return DateUtils.parseDateToStr(DateUtils.YYYY_MM_DD, date).compareTo(DateUtils.getDate()) < 0;
+    }
+
+    private boolean isSameDate(Date first, Date second)
+    {
+        return DateUtils.parseDateToStr(DateUtils.YYYY_MM_DD, first)
+            .equals(DateUtils.parseDateToStr(DateUtils.YYYY_MM_DD, second));
     }
 }

@@ -107,7 +107,7 @@
           :disabled="multiple"
           @click="handleDelete"
           v-hasPermi="['hospital:schedule:remove']"
-        >删除</el-button>
+        >停用</el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
@@ -164,7 +164,7 @@
             icon="el-icon-delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['hospital:schedule:remove']"
-          >删除</el-button>
+          >停用</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -478,11 +478,11 @@ export default {
     },
     handleDelete(row) {
       const scheduleIds = row.scheduleId || this.ids
-      this.$modal.confirm('是否确认删除医生排班编号为"' + scheduleIds + '"的数据项？').then(function() {
+      this.$modal.confirm('是否确认停用医生排班编号为"' + scheduleIds + '"的数据项？停用后关联号源也会同步停用。').then(function() {
         return delSchedule(scheduleIds)
       }).then(() => {
         this.getList()
-        this.$modal.msgSuccess("删除成功")
+        this.$modal.msgSuccess("停用成功")
       }).catch(() => {})
     },
     handleExport() {

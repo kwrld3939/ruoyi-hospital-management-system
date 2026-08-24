@@ -100,8 +100,8 @@
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="220">
         <template slot-scope="scope">
           <el-button size="mini" type="text" icon="el-icon-view" @click="handleUpdate(scope.row)" v-hasPermi="['hospital:registration:edit']">备注</el-button>
-          <el-button size="mini" type="text" icon="el-icon-close" @click="handleCancel(scope.row)" v-hasPermi="['hospital:registration:cancel']">取消</el-button>
-          <el-button size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['hospital:registration:remove']">删除</el-button>
+          <el-button v-if="scope.row.status === '0'" size="mini" type="text" icon="el-icon-close" @click="handleCancel(scope.row)" v-hasPermi="['hospital:registration:cancel']">取消</el-button>
+          <el-button v-if="scope.row.status === '1'" size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['hospital:registration:remove']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -199,6 +199,7 @@ import { listPatient } from "@/api/hospital/patient"
 import { listSource } from "@/api/hospital/source"
 import { listDepartment } from "@/api/hospital/department"
 import { listDoctor } from "@/api/hospital/doctor"
+import { parseTime } from "@/utils/ruoyi"
 
 export default {
   name: "HospitalRegistration",
@@ -303,7 +304,16 @@ export default {
       }, 300)
     },
     getSourceOptions() {
-      const query = { pageNum: 1, pageSize: 20, status: "0" }
+      const query = {
+        pageNum: 1,
+        pageSize: 20,
+        status: "0",
+        params: {
+          beginScheduleDate: parseTime(new Date(), "{y}-{m}-{d}"),
+          scheduleStatus: "0",
+          remainPositive: "1"
+        }
+      }
       if (this.form.departmentId) {
         query.departmentId = this.form.departmentId
       }
@@ -413,7 +423,7 @@ export default {
     handleSelectionChange(selection) {
       this.ids = selection.map(item => item.registrationId)
       this.single = selection.length != 1
-      this.multiple = !selection.length
+      this.multiple = !selection.length || selection.some(item => item.status !== '1')
     },
     handleUpdate(row) {
       this.reset()
@@ -453,7 +463,7 @@ export default {
     },
     handleDelete(row) {
       const registrationIds = row.registrationId || this.ids
-      this.$modal.confirm('是否确认删除挂号编号为"' + registrationIds + '"的数据项？').then(function() {
+      this.$modal.confirm('是否确认删除已取消挂号编号为"' + registrationIds + '"的数据项？删除后将从预约列表中移除。').then(function() {
         return delRegistration(registrationIds)
       }).then(() => {
         this.getList()

@@ -4,6 +4,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.ruoyi.common.constant.UserConstants;
+import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.hospital.domain.HospitalSchedule;
 import com.ruoyi.hospital.domain.HospitalScheduleSource;
@@ -93,6 +94,14 @@ public class HospitalScheduleSourceServiceImpl implements IHospitalScheduleSourc
         {
             return "排班已停用";
         }
+        if (StringUtils.isNull(schedule.getScheduleDate()))
+        {
+            return "排班日期不存在";
+        }
+        if (isBeforeToday(schedule.getScheduleDate()))
+        {
+            return "排班日期已过期";
+        }
         if (hospitalScheduleSource.getRemainNum() > hospitalScheduleSource.getTotalNum())
         {
             return "剩余号数不能大于总号数";
@@ -120,5 +129,10 @@ public class HospitalScheduleSourceServiceImpl implements IHospitalScheduleSourc
                 hospitalScheduleSource.setScheduleId(oldSource.getScheduleId());
             }
         }
+    }
+
+    private boolean isBeforeToday(java.util.Date date)
+    {
+        return DateUtils.parseDateToStr(DateUtils.YYYY_MM_DD, date).compareTo(DateUtils.getDate()) < 0;
     }
 }

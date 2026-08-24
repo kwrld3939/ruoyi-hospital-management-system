@@ -39,5 +39,5 @@ insert into sys_menu values('2030', '医生排班', '2000', '4', 'schedule', 'ho
 insert into sys_menu values('2031', '排班查询', '2030', '1', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:schedule:query', '#', 'admin', sysdate(), '', null, '');
 insert into sys_menu values('2032', '排班新增', '2030', '2', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:schedule:add', '#', 'admin', sysdate(), '', null, '');
 insert into sys_menu values('2033', '排班修改', '2030', '3', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:schedule:edit', '#', 'admin', sysdate(), '', null, '');
-insert into sys_menu values('2034', '排班删除', '2030', '4', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:schedule:remove', '#', 'admin', sysdate(), '', null, '');
+insert into sys_menu values('2034', '排班停用', '2030', '4', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:schedule:remove', '#', 'admin', sysdate(), '', null, '');
 insert into sys_menu values('2035', '排班导出', '2030', '5', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:schedule:export', '#', 'admin', sysdate(), '', null, '');

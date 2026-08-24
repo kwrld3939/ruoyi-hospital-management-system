@@ -43,6 +43,6 @@ insert into sys_menu values('2050', '预约挂号', '2000', '6', 'registration',
 insert into sys_menu values('2051', '挂号查询', '2050', '1', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:registration:query', '#', 'admin', sysdate(), '', null, '');
 insert into sys_menu values('2052', '挂号新增', '2050', '2', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:registration:add', '#', 'admin', sysdate(), '', null, '');
 insert into sys_menu values('2053', '挂号修改', '2050', '3', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:registration:edit', '#', 'admin', sysdate(), '', null, '');
-insert into sys_menu values('2054', '挂号删除', '2050', '4', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:registration:remove', '#', 'admin', sysdate(), '', null, '');
+insert into sys_menu values('2054', '已取消挂号删除', '2050', '4', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:registration:remove', '#', 'admin', sysdate(), '', null, '');
 insert into sys_menu values('2055', '挂号导出', '2050', '5', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:registration:export', '#', 'admin', sysdate(), '', null, '');
 insert into sys_menu values('2056', '挂号取消', '2050', '6', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:registration:cancel', '#', 'admin', sysdate(), '', null, '');

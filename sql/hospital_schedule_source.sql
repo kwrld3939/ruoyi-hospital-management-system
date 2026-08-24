@@ -40,5 +40,5 @@ insert into sys_menu values('2040', '号源管理', '2000', '5', 'source', 'hosp
 insert into sys_menu values('2041', '号源查询', '2040', '1', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:source:query', '#', 'admin', sysdate(), '', null, '');
 insert into sys_menu values('2042', '号源新增', '2040', '2', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:source:add', '#', 'admin', sysdate(), '', null, '');
 insert into sys_menu values('2043', '号源修改', '2040', '3', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:source:edit', '#', 'admin', sysdate(), '', null, '');
-insert into sys_menu values('2044', '号源删除', '2040', '4', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:source:remove', '#', 'admin', sysdate(), '', null, '');
+insert into sys_menu values('2044', '号源停用', '2040', '4', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:source:remove', '#', 'admin', sysdate(), '', null, '');
 insert into sys_menu values('2045', '号源导出', '2040', '5', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:source:export', '#', 'admin', sysdate(), '', null, '');

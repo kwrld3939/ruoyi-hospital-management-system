@@ -162,14 +162,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where registration_id = #{registrationId}
     </update>
 
-    <update id="deleteHospitalRegistrationByRegistrationId" parameterType="Long">
-        update hospital_registration set del_flag = '2', update_time = sysdate() where registration_id = #{registrationId}
-    </update>
+    <delete id="deleteHospitalRegistrationByRegistrationId" parameterType="Long">
+        delete from hospital_registration where registration_id = #{registrationId} and status = '1'
+    </delete>
 
-    <update id="deleteHospitalRegistrationByRegistrationIds" parameterType="Long">
-        update hospital_registration set del_flag = '2', update_time = sysdate() where registration_id in
+    <delete id="deleteHospitalRegistrationByRegistrationIds" parameterType="Long">
+        delete from hospital_registration where status = '1' and registration_id in
         <foreach item="registrationId" collection="array" open="(" separator="," close=")">
             #{registrationId}
         </foreach>
-    </update>
+    </delete>
 </mapper>

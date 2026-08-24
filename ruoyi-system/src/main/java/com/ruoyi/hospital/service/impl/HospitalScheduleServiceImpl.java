@@ -3,6 +3,7 @@ package com.ruoyi.hospital.service.impl;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.hospital.domain.HospitalDepartment;
@@ -74,6 +75,15 @@ public class HospitalScheduleServiceImpl implements IHospitalScheduleService
     {
         hospitalScheduleSourceMapper.deleteHospitalScheduleSourceByScheduleId(scheduleId);
         return hospitalScheduleMapper.deleteHospitalScheduleByScheduleId(scheduleId);
+    }
+
+    @Override
+    @Transactional
+    public int disableExpiredScheduleAndSource()
+    {
+        int sourceRows = hospitalScheduleSourceMapper.disableExpiredScheduleSources();
+        int scheduleRows = hospitalScheduleMapper.disableExpiredSchedules();
+        return sourceRows + scheduleRows;
     }
 
     @Override

@@ -107,7 +107,7 @@
           :disabled="multiple"
           @click="handleDelete"
           v-hasPermi="['hospital:source:remove']"
-        >删除</el-button>
+        >停用</el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
@@ -166,7 +166,7 @@
             icon="el-icon-delete"
             @click="handleDelete(scope.row)"
             v-hasPermi="['hospital:source:remove']"
-          >删除</el-button>
+          >停用</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -322,6 +322,7 @@ import { listSource, getSource, delSource, addSource, updateSource } from "@/api
 import { listDepartment } from "@/api/hospital/department"
 import { listDoctor } from "@/api/hospital/doctor"
 import { listSchedule } from "@/api/hospital/schedule"
+import { parseTime } from "@/utils/ruoyi"
 
 export default {
   name: "HospitalSource",
@@ -396,11 +397,20 @@ export default {
     /** 查询号源列表 */
     getList() {
       this.loading = true
-      listSource(this.queryParams).then(response => {
+      listSource(this.buildSourceQuery()).then(response => {
         this.sourceList = response.rows
         this.total = response.total
         this.loading = false
       })
+    },
+    buildSourceQuery() {
+      const query = { ...this.queryParams }
+      if (!query.scheduleDate) {
+        query.params = {
+          beginScheduleDate: parseTime(new Date(), "{y}-{m}-{d}")
+        }
+      }
+      return query
     },
     getDeptOptions() {
       listDepartment({ pageNum: 1, pageSize: 1000, status: "0" }).then(response => {
@@ -408,7 +418,14 @@ export default {
       })
     },
     getDoctorOptions(type, departmentId, keyword) {
-      const query = { pageNum: 1, pageSize: 20, status: "0" }
+      const query = {
+        pageNum: 1,
+        pageSize: 20,
+        status: "0",
+        params: {
+          beginScheduleDate: parseTime(new Date(), "{y}-{m}-{d}")
+        }
+      }
       if (departmentId) {
         query.departmentId = departmentId
       }
@@ -601,17 +618,15 @@ export default {
     },
     handleDelete(row) {
       const sourceIds = row.sourceId || this.ids
-      this.$modal.confirm('是否确认删除号源编号为"' + sourceIds + '"的数据项？').then(function() {
+      this.$modal.confirm('是否确认停用号源编号为"' + sourceIds + '"的数据项？停用后该号源不可再用于预约。').then(function() {
         return delSource(sourceIds)
       }).then(() => {
         this.getList()
-        this.$modal.msgSuccess("删除成功")
+        this.$modal.msgSuccess("停用成功")
       }).catch(() => {})
     },
     handleExport() {
-      this.download('hospital/source/export', {
-        ...this.queryParams
-      }, `source_${new Date().getTime()}.xlsx`)
+      this.download('hospital/source/export', this.buildSourceQuery(), `source_${new Date().getTime()}.xlsx`)
     }
   }
 }
