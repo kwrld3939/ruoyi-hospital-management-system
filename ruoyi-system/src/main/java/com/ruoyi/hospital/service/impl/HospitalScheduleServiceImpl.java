@@ -1,10 +1,12 @@
 package com.ruoyi.hospital.service.impl;
 
 import java.util.List;
+import java.util.Date;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.common.constant.UserConstants;
+import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.hospital.domain.HospitalDepartment;
 import com.ruoyi.hospital.domain.HospitalDoctor;
@@ -58,9 +60,16 @@ public class HospitalScheduleServiceImpl implements IHospitalScheduleService
     }
 
     @Override
+    @Transactional
     public int updateHospitalSchedule(HospitalSchedule hospitalSchedule)
     {
-        return hospitalScheduleMapper.updateHospitalSchedule(hospitalSchedule);
+        HospitalSchedule oldSchedule = hospitalScheduleMapper.selectHospitalScheduleByScheduleId(hospitalSchedule.getScheduleId());
+        int rows = hospitalScheduleMapper.updateHospitalSchedule(hospitalSchedule);
+        if (rows > 0)
+        {
+            syncScheduleSourceStatus(oldSchedule, hospitalSchedule);
+        }
+        return rows;
     }
 
     @Override
@@ -125,5 +134,37 @@ public class HospitalScheduleServiceImpl implements IHospitalScheduleService
             return "出诊医生不属于所选科室";
         }
         return null;
+    }
+
+    private void syncScheduleSourceStatus(HospitalSchedule oldSchedule, HospitalSchedule newSchedule)
+    {
+        if (StringUtils.isNull(newSchedule) || StringUtils.isNull(newSchedule.getScheduleId()))
+        {
+            return;
+        }
+
+        String oldStatus = StringUtils.isNotNull(oldSchedule) ? oldSchedule.getStatus() : null;
+        Date oldDate = StringUtils.isNotNull(oldSchedule) ? oldSchedule.getScheduleDate() : null;
+        String newStatus = StringUtils.isNotEmpty(newSchedule.getStatus()) ? newSchedule.getStatus() : oldStatus;
+        Date newDate = StringUtils.isNotNull(newSchedule.getScheduleDate()) ? newSchedule.getScheduleDate() : oldDate;
+
+        boolean newAvailable = UserConstants.NORMAL.equals(newStatus) && !isBeforeToday(newDate);
+        if (!newAvailable)
+        {
+            hospitalScheduleSourceMapper.deleteHospitalScheduleSourceByScheduleId(newSchedule.getScheduleId());
+        }
+        else
+        {
+            hospitalScheduleSourceMapper.restoreHospitalScheduleSourceByScheduleId(newSchedule.getScheduleId());
+        }
+    }
+
+    private boolean isBeforeToday(Date date)
+    {
+        if (StringUtils.isNull(date))
+        {
+            return true;
+        }
+        return DateUtils.parseDateToStr(DateUtils.YYYY_MM_DD, date).compareTo(DateUtils.getDate()) < 0;
     }
 }

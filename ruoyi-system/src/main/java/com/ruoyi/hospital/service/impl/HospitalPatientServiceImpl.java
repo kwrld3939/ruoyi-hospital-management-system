@@ -51,6 +51,7 @@ public class HospitalPatientServiceImpl implements IHospitalPatientService
     @Override
     public int updateHospitalPatient(HospitalPatient hospitalPatient)
     {
+        hospitalPatient.setDelFlag(null);
         return hospitalPatientMapper.updateHospitalPatient(hospitalPatient);
     }
 

@@ -32,5 +32,7 @@ public interface HospitalScheduleSourceMapper
 
     public int deleteHospitalScheduleSourceByScheduleIds(Long[] scheduleIds);
 
+    public int restoreHospitalScheduleSourceByScheduleId(Long scheduleId);
+
     public int disableExpiredScheduleSources();
 }

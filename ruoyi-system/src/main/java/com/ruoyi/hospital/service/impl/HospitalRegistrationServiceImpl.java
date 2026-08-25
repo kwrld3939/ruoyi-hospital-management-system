@@ -35,6 +35,8 @@ public class HospitalRegistrationServiceImpl implements IHospitalRegistrationSer
 
     private static final String SOURCE_STATUS_BOOKABLE = "0";
 
+    private static final Long NO_BOUND_DOCTOR_ID = -1L;
+
     @Autowired
     private HospitalRegistrationMapper hospitalRegistrationMapper;
 
@@ -83,7 +85,11 @@ public class HospitalRegistrationServiceImpl implements IHospitalRegistrationSer
     {
         HospitalRegistration oldRegistration = hospitalRegistrationMapper.selectHospitalRegistrationByRegistrationId(hospitalRegistration.getRegistrationId());
         checkDoctorDataScope(oldRegistration);
-        return hospitalRegistrationMapper.updateHospitalRegistration(hospitalRegistration);
+        HospitalRegistration updateRegistration = new HospitalRegistration();
+        updateRegistration.setRegistrationId(hospitalRegistration.getRegistrationId());
+        updateRegistration.setRemark(hospitalRegistration.getRemark());
+        updateRegistration.setUpdateBy(hospitalRegistration.getUpdateBy());
+        return hospitalRegistrationMapper.updateHospitalRegistration(updateRegistration);
     }
 
     @Override
@@ -211,7 +217,9 @@ public class HospitalRegistrationServiceImpl implements IHospitalRegistrationSer
         if (StringUtils.isNotNull(boundDoctor))
         {
             hospitalRegistration.setDoctorId(boundDoctor.getDoctorId());
+            return;
         }
+        hospitalRegistration.setDoctorId(NO_BOUND_DOCTOR_ID);
     }
 
     private void checkDoctorDataScope(HospitalRegistration registration)
@@ -221,7 +229,11 @@ public class HospitalRegistrationServiceImpl implements IHospitalRegistrationSer
             return;
         }
         HospitalDoctor boundDoctor = hospitalDoctorMapper.selectHospitalDoctorByUserId(SecurityUtils.getUserId());
-        if (StringUtils.isNotNull(boundDoctor) && !boundDoctor.getDoctorId().equals(registration.getDoctorId()))
+        if (StringUtils.isNull(boundDoctor))
+        {
+            throw new ServiceException("当前账号未绑定医生身份，无法访问医生业务数据");
+        }
+        if (!boundDoctor.getDoctorId().equals(registration.getDoctorId()))
         {
             throw new ServiceException("无权操作其他医生的预约挂号数据");
         }

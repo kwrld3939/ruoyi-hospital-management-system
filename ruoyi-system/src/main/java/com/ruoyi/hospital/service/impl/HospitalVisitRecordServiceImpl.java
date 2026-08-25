@@ -31,6 +31,8 @@ public class HospitalVisitRecordServiceImpl implements IHospitalVisitRecordServi
 
     private static final String VISIT_STATUS_DONE = "0";
 
+    private static final Long NO_BOUND_DOCTOR_ID = -1L;
+
     @Autowired
     private HospitalVisitRecordMapper hospitalVisitRecordMapper;
 
@@ -194,7 +196,9 @@ public class HospitalVisitRecordServiceImpl implements IHospitalVisitRecordServi
         if (StringUtils.isNotNull(boundDoctor))
         {
             hospitalVisitRecord.setDoctorId(boundDoctor.getDoctorId());
+            return;
         }
+        hospitalVisitRecord.setDoctorId(NO_BOUND_DOCTOR_ID);
     }
 
     private void checkDoctorDataScope(HospitalVisitRecord visitRecord)
@@ -213,7 +217,11 @@ public class HospitalVisitRecordServiceImpl implements IHospitalVisitRecordServi
             return;
         }
         HospitalDoctor boundDoctor = hospitalDoctorMapper.selectHospitalDoctorByUserId(SecurityUtils.getUserId());
-        if (StringUtils.isNotNull(boundDoctor) && !boundDoctor.getDoctorId().equals(doctorId))
+        if (StringUtils.isNull(boundDoctor))
+        {
+            throw new ServiceException("当前账号未绑定医生身份，无法访问医生业务数据");
+        }
+        if (!boundDoctor.getDoctorId().equals(doctorId))
         {
             throw new ServiceException(message);
         }
