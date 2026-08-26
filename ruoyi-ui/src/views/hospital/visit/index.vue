@@ -21,12 +21,6 @@
       <el-form-item label="就诊日期" prop="visitDate">
         <el-date-picker v-model="queryParams.visitDate" type="date" value-format="yyyy-MM-dd" placeholder="请选择日期" style="width: 160px" />
       </el-form-item>
-      <el-form-item label="状态" prop="status">
-        <el-select v-model="queryParams.status" placeholder="就诊状态" clearable style="width: 120px">
-          <el-option label="已就诊" value="0" />
-          <el-option label="作废" value="1" />
-        </el-select>
-      </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
         <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
@@ -41,7 +35,7 @@
         <el-button type="success" plain icon="el-icon-edit" size="mini" :disabled="single" @click="handleUpdate" v-hasPermi="['hospital:visit:edit']">修改</el-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button type="danger" plain icon="el-icon-delete" size="mini" :disabled="multiple" @click="handleDelete" v-hasPermi="['hospital:visit:remove']">删除</el-button>
+        <el-button type="danger" plain icon="el-icon-folder-remove" size="mini" :disabled="multiple" @click="handleArchive" v-hasRole="['admin']">归档</el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button type="warning" plain icon="el-icon-download" size="mini" @click="handleExport" v-hasPermi="['hospital:visit:export']">导出</el-button>
@@ -57,20 +51,15 @@
       <el-table-column label="医生" align="center" prop="doctorName" :show-overflow-tooltip="true" />
       <el-table-column label="主诉" align="center" prop="chiefComplaint" :show-overflow-tooltip="true" />
       <el-table-column label="初步诊断" align="center" prop="diagnosis" :show-overflow-tooltip="true" />
-      <el-table-column label="状态" align="center" prop="status" width="90">
-        <template slot-scope="scope">
-          <el-tag :type="scope.row.status === '0' ? 'success' : 'info'">{{ scope.row.status === '0' ? '已就诊' : '作废' }}</el-tag>
-        </template>
-      </el-table-column>
       <el-table-column label="就诊时间" align="center" prop="visitTime" width="180">
         <template slot-scope="scope">
           <span>{{ parseTime(scope.row.visitTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="180">
+      <el-table-column v-if="$auth.hasPermi('hospital:visit:edit') || $auth.hasRole('admin')" label="操作" align="center" class-name="small-padding fixed-width" width="180">
         <template slot-scope="scope">
           <el-button size="mini" type="text" icon="el-icon-edit" @click="handleUpdate(scope.row)" v-hasPermi="['hospital:visit:edit']">修改</el-button>
-          <el-button size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['hospital:visit:remove']">删除</el-button>
+          <el-button size="mini" type="text" icon="el-icon-folder-remove" @click="handleArchive(scope.row)" v-hasRole="['admin']">归档</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -118,12 +107,6 @@
         <el-form-item label="处理意见" prop="treatmentAdvice">
           <el-input v-model="form.treatmentAdvice" type="textarea" placeholder="请输入处理意见" />
         </el-form-item>
-        <el-form-item label="状态" prop="status">
-          <el-radio-group v-model="form.status">
-            <el-radio label="0">已就诊</el-radio>
-            <el-radio label="1">作废</el-radio>
-          </el-radio-group>
-        </el-form-item>
         <el-form-item label="备注" prop="remark">
           <el-input v-model="form.remark" type="textarea" placeholder="请输入备注" />
         </el-form-item>
@@ -137,7 +120,7 @@
 </template>
 
 <script>
-import { listVisit, getVisit, addVisit, updateVisit, delVisit } from "@/api/hospital/visit"
+import { listVisit, getVisit, addVisit, updateVisit, archiveVisit } from "@/api/hospital/visit"
 import { listRegistration, getRegistration } from "@/api/hospital/registration"
 import { listDepartment } from "@/api/hospital/department"
 import { listDoctor } from "@/api/hospital/doctor"
@@ -174,7 +157,6 @@ export default {
         departmentId: undefined,
         doctorId: undefined,
         visitDate: undefined,
-        status: undefined
       },
       form: {},
       rules: {
@@ -285,7 +267,7 @@ export default {
         visitDate: this.$route.query.visitDate
       }
       this.isEdit = false
-      this.title = "添加就诊记录"
+      this.title = "添加诊疗记录"
       getRegistration(registrationId).then(response => {
         const registration = response.data
         if (!registration || registration.status !== "0") {
@@ -321,7 +303,6 @@ export default {
         chiefComplaint: undefined,
         diagnosis: undefined,
         treatmentAdvice: undefined,
-        status: "0",
         remark: undefined
       }
       this.registrationOptions = []
@@ -340,7 +321,7 @@ export default {
       this.reset()
       this.isEdit = false
       this.open = true
-      this.title = "添加就诊记录"
+      this.title = "添加诊疗记录"
     },
     handleSelectionChange(selection) {
       this.ids = selection.map(item => item.visitId)
@@ -355,7 +336,7 @@ export default {
         this.registrationOptions = [this.form]
         this.isEdit = true
         this.open = true
-        this.title = "修改就诊记录"
+        this.title = "修改诊疗记录"
       })
     },
     submitForm() {
@@ -381,13 +362,13 @@ export default {
         }
       })
     },
-    handleDelete(row) {
+    handleArchive(row) {
       const visitIds = row.visitId || this.ids
-      this.$modal.confirm('是否确认删除就诊记录编号为"' + visitIds + '"的数据项？').then(function() {
-        return delVisit(visitIds)
+      this.$modal.confirm('是否确认归档诊疗记录编号为"' + visitIds + '"的数据项？归档后将从普通列表隐藏。').then(function() {
+        return archiveVisit(visitIds)
       }).then(() => {
         this.getList()
-        this.$modal.msgSuccess("删除成功")
+        this.$modal.msgSuccess("归档成功")
       }).catch(() => {})
     },
     handleExport() {

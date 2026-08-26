@@ -88,34 +88,26 @@ public class HospitalVisitRecordServiceImpl implements IHospitalVisitRecordServi
         hospitalVisitRecord.setPatientId(oldVisitRecord.getPatientId());
         hospitalVisitRecord.setDepartmentId(oldVisitRecord.getDepartmentId());
         hospitalVisitRecord.setDoctorId(oldVisitRecord.getDoctorId());
-        int rows = hospitalVisitRecordMapper.updateHospitalVisitRecord(hospitalVisitRecord);
-        if (StringUtils.isNotEmpty(hospitalVisitRecord.getStatus()))
-        {
-            syncRegistrationStatus(oldVisitRecord.getRegistrationId(), hospitalVisitRecord.getUpdateBy());
-        }
-        return rows;
+        hospitalVisitRecord.setVisitTime(null);
+        hospitalVisitRecord.setStatus(null);
+        hospitalVisitRecord.setDelFlag(null);
+        return hospitalVisitRecordMapper.updateHospitalVisitRecord(hospitalVisitRecord);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int deleteHospitalVisitRecordByVisitIds(Long[] visitIds)
     {
-        List<HospitalVisitRecord> oldVisitRecords = new java.util.ArrayList<>();
         for (Long visitId : visitIds)
         {
             HospitalVisitRecord oldVisitRecord = hospitalVisitRecordMapper.selectHospitalVisitRecordByVisitId(visitId);
-            if (StringUtils.isNotNull(oldVisitRecord))
+            if (StringUtils.isNull(oldVisitRecord))
             {
-                checkDoctorDataScope(oldVisitRecord);
-                oldVisitRecords.add(oldVisitRecord);
+                throw new ServiceException("就诊记录不存在");
             }
+            checkDoctorDataScope(oldVisitRecord);
         }
-        int rows = hospitalVisitRecordMapper.deleteHospitalVisitRecordByVisitIds(visitIds);
-        for (HospitalVisitRecord oldVisitRecord : oldVisitRecords)
-        {
-            syncRegistrationStatus(oldVisitRecord.getRegistrationId(), oldVisitRecord.getUpdateBy());
-        }
-        return rows;
+        return hospitalVisitRecordMapper.deleteHospitalVisitRecordByVisitIds(visitIds);
     }
 
     @Override
@@ -123,13 +115,12 @@ public class HospitalVisitRecordServiceImpl implements IHospitalVisitRecordServi
     public int deleteHospitalVisitRecordByVisitId(Long visitId)
     {
         HospitalVisitRecord oldVisitRecord = hospitalVisitRecordMapper.selectHospitalVisitRecordByVisitId(visitId);
-        checkDoctorDataScope(oldVisitRecord);
-        int rows = hospitalVisitRecordMapper.deleteHospitalVisitRecordByVisitId(visitId);
-        if (StringUtils.isNotNull(oldVisitRecord))
+        if (StringUtils.isNull(oldVisitRecord))
         {
-            syncRegistrationStatus(oldVisitRecord.getRegistrationId(), oldVisitRecord.getUpdateBy());
+            throw new ServiceException("就诊记录不存在");
         }
-        return rows;
+        checkDoctorDataScope(oldVisitRecord);
+        return hospitalVisitRecordMapper.deleteHospitalVisitRecordByVisitId(visitId);
     }
 
     @Override
@@ -170,20 +161,6 @@ public class HospitalVisitRecordServiceImpl implements IHospitalVisitRecordServi
             hospitalVisitRecord.setDepartmentId(registration.getDepartmentId());
             hospitalVisitRecord.setDoctorId(registration.getDoctorId());
         }
-    }
-
-    private void syncRegistrationStatus(Long registrationId, String updateBy)
-    {
-        HospitalVisitRecord query = new HospitalVisitRecord();
-        query.setRegistrationId(registrationId);
-        query.setStatus(VISIT_STATUS_DONE);
-        HospitalVisitRecord effectiveVisitRecord = hospitalVisitRecordMapper.checkRegistrationVisitUnique(query);
-
-        HospitalRegistration registration = new HospitalRegistration();
-        registration.setRegistrationId(registrationId);
-        registration.setStatus(StringUtils.isNotNull(effectiveVisitRecord) ? REGISTRATION_STATUS_VISITED : REGISTRATION_STATUS_BOOKED);
-        registration.setUpdateBy(updateBy);
-        hospitalRegistrationMapper.updateHospitalRegistration(registration);
     }
 
     private void applyDoctorDataScope(HospitalVisitRecord hospitalVisitRecord)

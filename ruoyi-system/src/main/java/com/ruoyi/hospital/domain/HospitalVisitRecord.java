@@ -89,11 +89,11 @@ public class HospitalVisitRecord extends BaseEntity
     @Excel(name = "处理意见")
     private String treatmentAdvice;
 
-    /** 状态（0已就诊 1作废） */
-    @Excel(name = "状态", readConverterExp = "0=已就诊,1=作废")
+    /** 状态（0已就诊） */
+    @Excel(name = "状态", readConverterExp = "0=已就诊")
     private String status;
 
-    /** 删除标志（0代表存在 2代表删除） */
+    /** 删除标志（0代表存在 2代表归档） */
     private String delFlag;
 
     public Long getVisitId()

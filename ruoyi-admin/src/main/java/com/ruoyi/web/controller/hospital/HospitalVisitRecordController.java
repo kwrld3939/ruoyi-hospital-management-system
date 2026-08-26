@@ -24,7 +24,7 @@ import com.ruoyi.hospital.domain.HospitalVisitRecord;
 import com.ruoyi.hospital.service.IHospitalVisitRecordService;
 
 /**
- * 就诊记录Controller
+ * 诊疗记录Controller
  *
  * @author ruoyi
  */
@@ -48,20 +48,20 @@ public class HospitalVisitRecordController extends BaseController
     }
 
     /**
-     * 导出就诊记录列表
+     * 导出诊疗记录列表
      */
     @PreAuthorize("@ss.hasPermi('hospital:visit:export')")
-    @Log(title = "就诊记录", businessType = BusinessType.EXPORT)
+    @Log(title = "诊疗记录", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(HttpServletResponse response, HospitalVisitRecord hospitalVisitRecord)
     {
         List<HospitalVisitRecord> list = hospitalVisitRecordService.selectHospitalVisitRecordList(hospitalVisitRecord);
         ExcelUtil<HospitalVisitRecord> util = new ExcelUtil<HospitalVisitRecord>(HospitalVisitRecord.class);
-        util.exportExcel(response, list, "就诊记录数据");
+        util.exportExcel(response, list, "诊疗记录数据");
     }
 
     /**
-     * 获取就诊记录详细信息
+     * 获取诊疗记录详细信息
      */
     @PreAuthorize("@ss.hasPermi('hospital:visit:query')")
     @GetMapping(value = "/{visitId}")
@@ -71,10 +71,10 @@ public class HospitalVisitRecordController extends BaseController
     }
 
     /**
-     * 新增就诊记录
+     * 新增诊疗记录
      */
     @PreAuthorize("@ss.hasPermi('hospital:visit:add')")
-    @Log(title = "就诊记录", businessType = BusinessType.INSERT)
+    @Log(title = "诊疗记录", businessType = BusinessType.INSERT)
     @PostMapping
     public AjaxResult add(@Validated @RequestBody HospitalVisitRecord hospitalVisitRecord)
     {
@@ -88,26 +88,26 @@ public class HospitalVisitRecordController extends BaseController
     }
 
     /**
-     * 修改就诊记录
+     * 修改诊疗记录
      */
     @PreAuthorize("@ss.hasPermi('hospital:visit:edit')")
-    @Log(title = "就诊记录", businessType = BusinessType.UPDATE)
+    @Log(title = "诊疗记录", businessType = BusinessType.UPDATE)
     @PutMapping
     public AjaxResult edit(@Validated @RequestBody HospitalVisitRecord hospitalVisitRecord)
     {
         if (StringUtils.isNull(hospitalVisitRecord.getVisitId()))
         {
-            return error("修改就诊记录失败，就诊记录ID不能为空");
+            return error("修改诊疗记录失败，就诊记录ID不能为空");
         }
         hospitalVisitRecord.setUpdateBy(getUsername());
         return toAjax(hospitalVisitRecordService.updateHospitalVisitRecord(hospitalVisitRecord));
     }
 
     /**
-     * 删除就诊记录
+     * 归档诊疗记录
      */
-    @PreAuthorize("@ss.hasPermi('hospital:visit:remove')")
-    @Log(title = "就诊记录", businessType = BusinessType.DELETE)
+    @PreAuthorize("@ss.hasRole('admin')")
+    @Log(title = "诊疗记录", businessType = BusinessType.UPDATE)
     @DeleteMapping("/{visitIds}")
     public AjaxResult remove(@PathVariable Long[] visitIds)
     {
@@ -119,11 +119,11 @@ public class HospitalVisitRecordController extends BaseController
         String baseInfoError = hospitalVisitRecordService.checkVisitRecordBaseInfo(hospitalVisitRecord);
         if (StringUtils.isNotEmpty(baseInfoError))
         {
-            return error(action + "就诊记录失败，" + baseInfoError);
+            return error(action + "诊疗记录失败，" + baseInfoError);
         }
         if (!hospitalVisitRecordService.checkRegistrationVisitUnique(hospitalVisitRecord))
         {
-            return error(action + "就诊记录失败，该挂号记录已有就诊记录");
+            return error(action + "诊疗记录失败，该挂号记录已有就诊记录");
         }
         return null;
     }

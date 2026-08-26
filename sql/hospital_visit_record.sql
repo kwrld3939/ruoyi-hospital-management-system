@@ -16,8 +16,8 @@ create table hospital_visit_record (
   chief_complaint   varchar(500)    not null                   comment '主诉',
   diagnosis         varchar(500)    not null                   comment '初步诊断',
   treatment_advice  varchar(1000)   default ''                 comment '处理意见',
-  status            char(1)         default '0'                comment '状态（0已就诊 1作废）',
-  del_flag          char(1)         default '0'                comment '删除标志（0存在 2删除）',
+  status            char(1)         default '0'                comment '状态（0已就诊）',
+  del_flag          char(1)         default '0'                comment '删除标志（0存在 2归档）',
   create_by         varchar(64)     default ''                 comment '创建者',
   create_time       datetime                                   comment '创建时间',
   update_by         varchar(64)     default ''                 comment '更新者',
@@ -36,9 +36,9 @@ create table hospital_visit_record (
 -- 菜单权限
 -- ----------------------------
 delete from sys_menu where menu_id in (2060, 2061, 2062, 2063, 2064, 2065);
-insert into sys_menu values('2060', '就诊记录', '2000', '7', 'visit', 'hospital/visit/index', '', '', 1, 0, 'C', '0', '0', 'hospital:visit:list', 'documentation', 'admin', sysdate(), '', null, '就诊记录菜单');
+insert into sys_menu values('2060', '诊疗记录', '2000', '7', 'visit', 'hospital/visit/index', '', '', 1, 0, 'C', '0', '0', 'hospital:visit:list', 'documentation', 'admin', sysdate(), '', null, '诊疗记录菜单');
 insert into sys_menu values('2061', '就诊查询', '2060', '1', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:visit:query', '#', 'admin', sysdate(), '', null, '');
 insert into sys_menu values('2062', '就诊新增', '2060', '2', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:visit:add', '#', 'admin', sysdate(), '', null, '');
 insert into sys_menu values('2063', '就诊修改', '2060', '3', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:visit:edit', '#', 'admin', sysdate(), '', null, '');
-insert into sys_menu values('2064', '就诊删除', '2060', '4', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:visit:remove', '#', 'admin', sysdate(), '', null, '');
+insert into sys_menu values('2064', '归档', '2060', '4', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:visit:remove', '#', 'admin', sysdate(), '', null, '');
 insert into sys_menu values('2065', '就诊导出', '2060', '5', '#', '', '', '', 1, 0, 'F', '0', '0', 'hospital:visit:export', '#', 'admin', sysdate(), '', null, '');

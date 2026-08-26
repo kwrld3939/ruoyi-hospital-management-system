@@ -26,7 +26,7 @@ export function addVisit(data) {
   })
 }
 
-// 修改就诊记录
+// 修改诊疗记录
 export function updateVisit(data) {
   return request({
     url: '/hospital/visit',
@@ -35,8 +35,8 @@ export function updateVisit(data) {
   })
 }
 
-// 删除就诊记录
-export function delVisit(visitId) {
+// 归档诊疗记录
+export function archiveVisit(visitId) {
   return request({
     url: '/hospital/visit/' + visitId,
     method: 'delete'
