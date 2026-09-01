@@ -24,6 +24,8 @@ public interface HospitalRegistrationMapper
 
     public int updateHospitalRegistration(HospitalRegistration hospitalRegistration);
 
+    public int cancelExpiredBookedRegistrationsWithoutVisit();
+
     public int deleteHospitalRegistrationByRegistrationId(Long registrationId);
 
     public int deleteHospitalRegistrationByRegistrationIds(Long[] registrationIds);

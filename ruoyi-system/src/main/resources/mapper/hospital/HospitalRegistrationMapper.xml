@@ -162,6 +162,21 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where registration_id = #{registrationId}
     </update>
 
+    <update id="cancelExpiredBookedRegistrationsWithoutVisit">
+        update hospital_registration hr
+        set hr.status = '1',
+            hr.update_time = sysdate()
+        where hr.del_flag = '0'
+          and hr.status = '0'
+          and hr.visit_date &lt; curdate()
+          and not exists (
+              select 1
+              from hospital_visit_record hvr
+              where hvr.registration_id = hr.registration_id
+                and hvr.del_flag = '0'
+          )
+    </update>
+
     <delete id="deleteHospitalRegistrationByRegistrationId" parameterType="Long">
         delete from hospital_registration where registration_id = #{registrationId} and status = '1'
     </delete>

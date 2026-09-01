@@ -260,6 +260,8 @@ export default {
         this.registrationList = response.rows
         this.total = response.total
         this.loading = false
+      }).catch(() => {
+        this.loading = false
       })
     },
     getDeptOptions() {
@@ -407,6 +409,9 @@ export default {
       this.resetForm("form")
     },
     handleQuery() {
+      if (this.queryParams.patientKeyword) {
+        this.queryParams.patientKeyword = this.queryParams.patientKeyword.trim()
+      }
       this.queryParams.pageNum = 1
       this.getList()
     },

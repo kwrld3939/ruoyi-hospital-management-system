@@ -13,6 +13,7 @@ import com.ruoyi.hospital.domain.HospitalDoctor;
 import com.ruoyi.hospital.domain.HospitalSchedule;
 import com.ruoyi.hospital.mapper.HospitalDepartmentMapper;
 import com.ruoyi.hospital.mapper.HospitalDoctorMapper;
+import com.ruoyi.hospital.mapper.HospitalRegistrationMapper;
 import com.ruoyi.hospital.mapper.HospitalScheduleMapper;
 import com.ruoyi.hospital.mapper.HospitalScheduleSourceMapper;
 import com.ruoyi.hospital.service.IHospitalScheduleService;
@@ -36,6 +37,9 @@ public class HospitalScheduleServiceImpl implements IHospitalScheduleService
 
     @Autowired
     private HospitalScheduleSourceMapper hospitalScheduleSourceMapper;
+
+    @Autowired
+    private HospitalRegistrationMapper hospitalRegistrationMapper;
 
     @Override
     public HospitalSchedule selectHospitalScheduleByScheduleId(Long scheduleId)
@@ -90,9 +94,10 @@ public class HospitalScheduleServiceImpl implements IHospitalScheduleService
     @Transactional
     public int disableExpiredScheduleAndSource()
     {
+        int registrationRows = hospitalRegistrationMapper.cancelExpiredBookedRegistrationsWithoutVisit();
         int sourceRows = hospitalScheduleSourceMapper.disableExpiredScheduleSources();
         int scheduleRows = hospitalScheduleMapper.disableExpiredSchedules();
-        return sourceRows + scheduleRows;
+        return registrationRows + sourceRows + scheduleRows;
     }
 
     @Override
