@@ -96,6 +96,12 @@ public class HospitalVisitRecord extends BaseEntity
     /** 删除标志（0代表存在 2代表归档） */
     private String delFlag;
 
+    /** 是否包含已归档记录 */
+    private Boolean includeArchived;
+
+    /** 是否只查询已归档记录 */
+    private Boolean archivedOnly;
+
     public Long getVisitId()
     {
         return visitId;
@@ -299,6 +305,26 @@ public class HospitalVisitRecord extends BaseEntity
         this.delFlag = delFlag;
     }
 
+    public Boolean getIncludeArchived()
+    {
+        return includeArchived;
+    }
+
+    public void setIncludeArchived(Boolean includeArchived)
+    {
+        this.includeArchived = includeArchived;
+    }
+
+    public Boolean getArchivedOnly()
+    {
+        return archivedOnly;
+    }
+
+    public void setArchivedOnly(Boolean archivedOnly)
+    {
+        this.archivedOnly = archivedOnly;
+    }
+
     @Override
     public String toString()
     {
@@ -323,6 +349,8 @@ public class HospitalVisitRecord extends BaseEntity
             .append("treatmentAdvice", getTreatmentAdvice())
             .append("status", getStatus())
             .append("delFlag", getDelFlag())
+            .append("includeArchived", getIncludeArchived())
+            .append("archivedOnly", getArchivedOnly())
             .append("createBy", getCreateBy())
             .append("createTime", getCreateTime())
             .append("updateBy", getUpdateBy())

@@ -139,6 +139,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         left join hospital_patient hp on hvr.patient_id = hp.patient_id
         where hvr.del_flag = '0'
           and hvr.doctor_id = #{doctorId}
+          and date(hvr.visit_time) = #{visitDate}
         order by hvr.visit_time desc, hvr.visit_id desc
         limit 8
     </select>

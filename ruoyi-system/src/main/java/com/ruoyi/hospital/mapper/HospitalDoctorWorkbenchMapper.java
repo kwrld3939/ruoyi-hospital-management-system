@@ -29,5 +29,6 @@ public interface HospitalDoctorWorkbenchMapper
 
     public List<HospitalDoctorWorkbenchScheduleItem> selectScheduleList(@Param("doctorId") Long doctorId, @Param("visitDate") Date visitDate);
 
-    public List<HospitalDoctorWorkbenchVisitItem> selectRecentVisitList(@Param("doctorId") Long doctorId);
+    public List<HospitalDoctorWorkbenchVisitItem> selectRecentVisitList(@Param("doctorId") Long doctorId,
+            @Param("visitDate") Date visitDate);
 }

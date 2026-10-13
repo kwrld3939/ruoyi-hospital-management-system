@@ -9,6 +9,15 @@ export function listVisit(query) {
   })
 }
 
+// 查询归档诊疗记录列表
+export function listArchivedVisit(query) {
+  return request({
+    url: '/hospital/visit/archive/list',
+    method: 'get',
+    params: query
+  })
+}
+
 // 查询就诊记录详细
 export function getVisit(visitId) {
   return request({

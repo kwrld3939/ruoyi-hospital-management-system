@@ -43,9 +43,15 @@ nbdist/
 *.log
 logs/
 _preview/
-doc/
+# doc/ 目录整体忽略，但保留 Markdown 与 CSV 文档入库（README 引用了 doc/ 下的说明文档）
+doc/*
+!doc/*.md
+!doc/*.csv
 .env.local
 .env.*.local
+.env
+*.key
+application-local.yml
 *.local
 *.xml.versionsBackup
 *.swp

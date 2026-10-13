@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -44,11 +45,12 @@ public class HospitalDoctorWorkbenchServiceImpl implements IHospitalDoctorWorkbe
         if (!SecurityUtils.isAdmin())
         {
             HospitalDoctor boundDoctor = hospitalDoctorWorkbenchMapper.selectDoctorInfoByUserId(SecurityUtils.getUserId());
-            if (StringUtils.isNotNull(boundDoctor))
+            if (StringUtils.isNull(boundDoctor))
             {
-                doctorId = boundDoctor.getDoctorId();
-                query.setDoctorId(doctorId);
+                throw new ServiceException("当前账号未绑定医生身份，无法访问医生工作台");
             }
+            doctorId = boundDoctor.getDoctorId();
+            query.setDoctorId(doctorId);
         }
         if (StringUtils.isNull(doctorId))
         {
@@ -74,7 +76,7 @@ public class HospitalDoctorWorkbenchServiceImpl implements IHospitalDoctorWorkbe
         workbench.setRegistrationList(hospitalDoctorWorkbenchMapper.selectRegistrationList(doctorId, visitDate));
         workbench.setPendingList(hospitalDoctorWorkbenchMapper.selectPendingList(doctorId, visitDate));
         workbench.setScheduleList(hospitalDoctorWorkbenchMapper.selectScheduleList(doctorId, visitDate));
-        workbench.setRecentVisitList(hospitalDoctorWorkbenchMapper.selectRecentVisitList(doctorId));
+        workbench.setRecentVisitList(hospitalDoctorWorkbenchMapper.selectRecentVisitList(doctorId, visitDate));
         return workbench;
     }
 

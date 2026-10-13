@@ -48,6 +48,19 @@ public class HospitalVisitRecordController extends BaseController
     }
 
     /**
+     * 查询归档诊疗记录列表
+     */
+    @PreAuthorize("@ss.hasRole('admin')")
+    @GetMapping("/archive/list")
+    public TableDataInfo archiveList(HospitalVisitRecord hospitalVisitRecord)
+    {
+        hospitalVisitRecord.setArchivedOnly(true);
+        startPage();
+        List<HospitalVisitRecord> list = hospitalVisitRecordService.selectHospitalVisitRecordList(hospitalVisitRecord);
+        return getDataTable(list);
+    }
+
+    /**
      * 导出诊疗记录列表
      */
     @PreAuthorize("@ss.hasPermi('hospital:visit:export')")

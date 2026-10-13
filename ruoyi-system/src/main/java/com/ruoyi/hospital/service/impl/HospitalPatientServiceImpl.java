@@ -4,9 +4,11 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.ruoyi.common.constant.UserConstants;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.hospital.domain.HospitalPatient;
 import com.ruoyi.hospital.mapper.HospitalPatientMapper;
+import com.ruoyi.hospital.mapper.HospitalRegistrationMapper;
 import com.ruoyi.hospital.service.IHospitalPatientService;
 
 /**
@@ -19,6 +21,9 @@ public class HospitalPatientServiceImpl implements IHospitalPatientService
 {
     @Autowired
     private HospitalPatientMapper hospitalPatientMapper;
+
+    @Autowired
+    private HospitalRegistrationMapper hospitalRegistrationMapper;
 
     @Override
     public HospitalPatient selectHospitalPatientByPatientId(Long patientId)
@@ -58,12 +63,17 @@ public class HospitalPatientServiceImpl implements IHospitalPatientService
     @Override
     public int deleteHospitalPatientByPatientIds(Long[] patientIds)
     {
+        for (Long patientId : patientIds)
+        {
+            checkPatientCanStopOrArchive(patientId, "停用");
+        }
         return hospitalPatientMapper.deleteHospitalPatientByPatientIds(patientIds);
     }
 
     @Override
     public int deleteHospitalPatientByPatientId(Long patientId)
     {
+        checkPatientCanStopOrArchive(patientId, "停用");
         return hospitalPatientMapper.deleteHospitalPatientByPatientId(patientId);
     }
 
@@ -73,6 +83,7 @@ public class HospitalPatientServiceImpl implements IHospitalPatientService
         int rows = 0;
         for (Long patientId : patientIds)
         {
+            checkPatientCanStopOrArchive(patientId, "归档");
             rows += hospitalPatientMapper.archiveHospitalPatientByPatientId(patientId);
         }
         return rows;
@@ -115,6 +126,14 @@ public class HospitalPatientServiceImpl implements IHospitalPatientService
             return UserConstants.NOT_UNIQUE;
         }
         return UserConstants.UNIQUE;
+    }
+
+    private void checkPatientCanStopOrArchive(Long patientId, String action)
+    {
+        if (hospitalRegistrationMapper.countBookedRegistrationByPatientId(patientId) > 0)
+        {
+            throw new ServiceException("患者存在未完成预约，不能" + action);
+        }
     }
 
 }

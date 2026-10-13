@@ -70,8 +70,8 @@
             <el-table-column label="处理意见" prop="treatmentAdvice" min-width="180" show-overflow-tooltip />
             <el-table-column label="状态" width="80" align="center">
               <template slot-scope="scope">
-                <el-tag size="mini" :type="scope.row.status === '0' ? 'success' : 'info'">
-                  {{ visitStatusText(scope.row.status) }}
+                <el-tag size="mini" :type="visitStatusType(scope.row)">
+                  {{ visitStatusText(scope.row) }}
                 </el-tag>
               </template>
             </el-table-column>
@@ -212,7 +212,7 @@ export default {
       Promise.all([
         getPatient(patientId),
         listRegistration({ pageNum: 1, pageSize: 1000, patientId: patientId }),
-        listVisit({ pageNum: 1, pageSize: 1000, patientId: patientId })
+        listVisit({ pageNum: 1, pageSize: 1000, patientId: patientId, includeArchived: true })
       ]).then(([patientResponse, registrationResponse, visitResponse]) => {
         const patient = patientResponse.data || {}
         this.patientInfo = patient
@@ -273,10 +273,16 @@ export default {
       if (value === "3") return "danger"
       return ""
     },
-    visitStatusText(value) {
+    visitStatusText(row) {
+      if (row && row.delFlag === "2") return "已归档"
+      const value = row ? row.status : undefined
       if (value === "0") return "已就诊"
       if (value === "1") return "作废"
       return "-"
+    },
+    visitStatusType(row) {
+      if (row && row.delFlag === "2") return "info"
+      return row && row.status === "0" ? "success" : "info"
     },
     sortByDate(list, field) {
       return [...(list || [])].sort((a, b) => {

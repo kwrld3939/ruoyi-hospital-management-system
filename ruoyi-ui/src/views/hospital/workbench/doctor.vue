@@ -1,7 +1,7 @@
 <template>
   <div class="app-container doctor-workbench" v-loading="loading">
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" label-width="72px" class="workbench-filter">
-      <el-form-item label="医生" prop="doctorId">
+      <el-form-item v-if="$auth.hasRole('admin')" label="医生" prop="doctorId">
         <el-select v-model="queryParams.doctorId" placeholder="输入姓名或编码搜索" clearable filterable remote reserve-keyword
                    :remote-method="remoteDoctors" :loading="doctorLoading" style="width: 260px" @change="handleQuery">
           <el-option v-for="item in doctorOptions" :key="item.doctorId" :label="formatDoctorLabel(item)" :value="item.doctorId" />
@@ -116,8 +116,8 @@
     <div class="workbench-panel">
       <div class="panel-header">
         <div>
-          <div class="panel-title">最近就诊记录</div>
-          <div class="panel-subtitle">当前医生最近维护的轻量接诊记录</div>
+          <div class="panel-title">所选日期就诊记录</div>
+          <div class="panel-subtitle">当前医生在所选日期维护的接诊记录</div>
         </div>
       </div>
       <el-table :data="workbench.recentVisitList" size="small">
@@ -167,6 +167,9 @@ export default {
     }
   },
   computed: {
+    isAdmin() {
+      return this.$auth.hasRole("admin")
+    },
     metricCards() {
       return [
         { key: "total", label: "今日预约", value: this.workbench.todayRegistrationCount || 0, icon: "el-icon-tickets", type: "blue" },
@@ -178,20 +181,28 @@ export default {
     }
   },
   created() {
-    this.loadDefaultDoctors()
+    if (this.isAdmin) {
+      this.loadDefaultDoctors()
+    } else {
+      this.queryParams.doctorId = undefined
+      this.getWorkbench()
+    }
   },
   activated() {
     this.applyRouteQuery()
   },
   methods: {
     applyRouteQuery() {
-      if (this.$route.query.doctorId) {
+      if (this.isAdmin && this.$route.query.doctorId) {
         this.queryParams.doctorId = Number(this.$route.query.doctorId)
+      }
+      if (!this.isAdmin) {
+        this.queryParams.doctorId = undefined
       }
       if (this.$route.query.visitDate) {
         this.queryParams.visitDate = this.$route.query.visitDate
       }
-      if (this.queryParams.doctorId) {
+      if (this.isAdmin ? this.queryParams.doctorId : true) {
         this.getWorkbench()
       }
     },
@@ -223,7 +234,7 @@ export default {
       }, 300)
     },
     getWorkbench() {
-      if (!this.queryParams.doctorId) {
+      if (this.isAdmin && !this.queryParams.doctorId) {
         this.resetWorkbench()
         return
       }
@@ -239,7 +250,9 @@ export default {
     },
     resetQuery() {
       this.queryParams.visitDate = parseTime(new Date(), "{y}-{m}-{d}")
-      this.queryParams.doctorId = this.doctorOptions.length > 0 ? this.doctorOptions[0].doctorId : undefined
+      this.queryParams.doctorId = this.isAdmin && this.doctorOptions.length > 0
+        ? this.doctorOptions[0].doctorId
+        : undefined
       this.getWorkbench()
     },
     resetWorkbench() {

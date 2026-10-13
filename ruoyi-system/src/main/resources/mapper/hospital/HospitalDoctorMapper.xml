@@ -79,7 +79,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <select id="selectHospitalDoctorByUserId" parameterType="Long" resultMap="HospitalDoctorResult">
         <include refid="selectHospitalDoctorVo"/>
         where hd.user_id = #{userId} and hd.del_flag = '0'
-        limit 1
     </select>
 
     <select id="checkDoctorCodeUnique" parameterType="String" resultMap="HospitalDoctorResult">

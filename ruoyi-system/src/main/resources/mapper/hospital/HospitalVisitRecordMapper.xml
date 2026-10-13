@@ -48,7 +48,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <select id="selectHospitalVisitRecordList" parameterType="HospitalVisitRecord" resultMap="HospitalVisitRecordResult">
         <include refid="selectHospitalVisitRecordVo"/>
         <where>
-            hvr.del_flag = '0'
+            <choose>
+                <when test="archivedOnly != null and archivedOnly">
+                    hvr.del_flag = '2'
+                </when>
+                <when test="includeArchived != null and includeArchived">
+                    hvr.del_flag in ('0', '2')
+                </when>
+                <otherwise>
+                    hvr.del_flag = '0'
+                </otherwise>
+            </choose>
             <if test="registrationNo != null and registrationNo != ''">
                 AND hr.registration_no like concat('%', #{registrationNo}, '%')
             </if>

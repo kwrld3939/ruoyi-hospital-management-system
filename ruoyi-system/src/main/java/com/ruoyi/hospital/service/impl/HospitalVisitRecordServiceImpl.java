@@ -53,6 +53,12 @@ public class HospitalVisitRecordServiceImpl implements IHospitalVisitRecordServi
     @Override
     public List<HospitalVisitRecord> selectHospitalVisitRecordList(HospitalVisitRecord hospitalVisitRecord)
     {
+        if (StringUtils.isNotNull(hospitalVisitRecord)
+            && Boolean.TRUE.equals(hospitalVisitRecord.getArchivedOnly())
+            && !SecurityUtils.isAdmin())
+        {
+            throw new ServiceException("无权查看归档诊疗记录");
+        }
         applyDoctorDataScope(hospitalVisitRecord);
         return hospitalVisitRecordMapper.selectHospitalVisitRecordList(hospitalVisitRecord);
     }
@@ -61,6 +67,15 @@ public class HospitalVisitRecordServiceImpl implements IHospitalVisitRecordServi
     @Transactional(rollbackFor = Exception.class)
     public int insertHospitalVisitRecord(HospitalVisitRecord hospitalVisitRecord)
     {
+        String baseInfoError = checkVisitRecordBaseInfo(hospitalVisitRecord);
+        if (StringUtils.isNotEmpty(baseInfoError))
+        {
+            throw new ServiceException("新增诊疗记录失败，" + baseInfoError);
+        }
+        if (!checkRegistrationVisitUnique(hospitalVisitRecord))
+        {
+            throw new ServiceException("新增诊疗记录失败，该挂号记录已有就诊记录");
+        }
         fillRegistrationInfo(hospitalVisitRecord);
         hospitalVisitRecord.setVisitTime(new Date());
         hospitalVisitRecord.setStatus(VISIT_STATUS_DONE);

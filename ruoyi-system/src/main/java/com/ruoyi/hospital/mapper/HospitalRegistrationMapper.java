@@ -20,6 +20,8 @@ public interface HospitalRegistrationMapper
 
     public List<HospitalRegistration> selectHospitalRegistrationListByPatientId(Long patientId);
 
+    public int countBookedRegistrationByPatientId(Long patientId);
+
     public int insertHospitalRegistration(HospitalRegistration hospitalRegistration);
 
     public int updateHospitalRegistration(HospitalRegistration hospitalRegistration);

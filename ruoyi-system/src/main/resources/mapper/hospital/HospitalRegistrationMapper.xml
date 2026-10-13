@@ -108,6 +108,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         order by hr.registration_time desc, hr.registration_id desc
     </select>
 
+    <select id="countBookedRegistrationByPatientId" parameterType="Long" resultType="int">
+        select count(1)
+        from hospital_registration
+        where patient_id = #{patientId}
+          and status = '0'
+          and del_flag = '0'
+    </select>
+
     <insert id="insertHospitalRegistration" parameterType="HospitalRegistration" useGeneratedKeys="true" keyProperty="registrationId">
         insert into hospital_registration
         <trim prefix="(" suffix=")" suffixOverrides=",">

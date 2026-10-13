@@ -13,6 +13,19 @@ ruoyi:
   # 验证码类型 math 数字计算 char 字符验证
   captchaType: math
 
+# 医院AI配置
+# 注意：真实大模型 API Key 不要写入配置文件，通过环境变量 HOSPITAL_AI_API_KEY 注入
+hospital:
+  ai:
+    enabled: true
+    provider: deepseek
+    base-url: https://api.deepseek.com
+    api-key: ${HOSPITAL_AI_API_KEY:${DEEPSEEK_API_KEY:}}
+    model: deepseek-chat
+    timeout-seconds: 30
+    max-tokens: 1200
+    temperature: 0.2
+
 # 开发环境配置
 server:
   # 服务器的HTTP端口，默认为8080

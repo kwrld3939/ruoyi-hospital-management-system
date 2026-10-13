@@ -101,6 +101,39 @@
         <el-form-item label="主诉" prop="chiefComplaint">
           <el-input v-model="form.chiefComplaint" type="textarea" placeholder="请输入主诉" />
         </el-form-item>
+        <el-form-item label="AI辅助">
+          <el-button type="warning" icon="el-icon-magic-stick" :loading="aiLoading" @click="handleAiGenerate">
+            AI辅助生成
+          </el-button>
+          <span class="ai-tip">根据主诉生成接诊参考，需医生审核后采用</span>
+        </el-form-item>
+        <el-form-item v-if="aiResult" label="AI建议">
+          <div class="ai-result-box">
+            <el-alert title="AI生成内容仅供医生参考，不能替代医生诊断、处方或医嘱。" type="warning" show-icon :closable="false" />
+            <div class="ai-section">
+              <div class="ai-section-title">现病史草稿</div>
+              <div>{{ aiResult.presentIllnessDraft || '-' }}</div>
+            </div>
+            <div class="ai-section">
+              <div class="ai-section-title">建议追问</div>
+              <ul class="ai-question-list">
+                <li v-for="(item, index) in aiResult.followUpQuestions || []" :key="index">{{ item }}</li>
+              </ul>
+            </div>
+            <div class="ai-section">
+              <div class="ai-section-title">可能诊断方向</div>
+              <div>{{ aiResult.diagnosisSuggestion || '-' }}</div>
+            </div>
+            <div class="ai-section">
+              <div class="ai-section-title">检查和处理建议</div>
+              <div>{{ aiResult.treatmentSuggestion || '-' }}</div>
+            </div>
+            <div class="ai-actions">
+              <el-button type="primary" size="mini" @click="applyAiResult">应用到表单</el-button>
+              <el-button size="mini" @click="aiResult = null">清空建议</el-button>
+            </div>
+          </div>
+        </el-form-item>
         <el-form-item label="初步诊断" prop="diagnosis">
           <el-input v-model="form.diagnosis" type="textarea" placeholder="请输入初步诊断" />
         </el-form-item>
@@ -124,6 +157,7 @@ import { listVisit, getVisit, addVisit, updateVisit, archiveVisit } from "@/api/
 import { listRegistration, getRegistration } from "@/api/hospital/registration"
 import { listDepartment } from "@/api/hospital/department"
 import { listDoctor } from "@/api/hospital/doctor"
+import { generateVisitDraft } from "@/api/hospital/ai"
 
 export default {
   name: "HospitalVisit",
@@ -146,6 +180,8 @@ export default {
       fromWorkbench: false,
       workbenchQuery: {},
       handledRegistrationId: undefined,
+      aiLoading: false,
+      aiResult: null,
       title: "",
       open: false,
       isEdit: false,
@@ -306,6 +342,8 @@ export default {
         remark: undefined
       }
       this.registrationOptions = []
+      this.aiLoading = false
+      this.aiResult = null
       this.resetForm("form")
     },
     handleQuery() {
@@ -338,6 +376,39 @@ export default {
         this.open = true
         this.title = "修改诊疗记录"
       })
+    },
+    handleAiGenerate() {
+      if (!this.form.registrationId) {
+        this.$modal.msgWarning("请先选择挂号记录")
+        return
+      }
+      const chiefComplaint = (this.form.chiefComplaint || "").trim()
+      if (!chiefComplaint) {
+        this.$modal.msgWarning("请先输入主诉")
+        return
+      }
+      this.aiLoading = true
+      generateVisitDraft({
+        registrationId: this.form.registrationId,
+        chiefComplaint: chiefComplaint
+      }).then(response => {
+        this.aiResult = response.data || {}
+        this.$modal.msgSuccess("AI辅助建议生成成功")
+      }).finally(() => {
+        this.aiLoading = false
+      })
+    },
+    applyAiResult() {
+      if (!this.aiResult) {
+        return
+      }
+      if (this.aiResult.diagnosisSuggestion) {
+        this.form.diagnosis = this.aiResult.diagnosisSuggestion
+      }
+      if (this.aiResult.treatmentSuggestion) {
+        this.form.treatmentAdvice = this.aiResult.treatmentSuggestion
+      }
+      this.$modal.msgSuccess("已应用到表单，请医生审核后保存")
     },
     submitForm() {
       this.$refs["form"].validate(valid => {
@@ -377,3 +448,39 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.ai-tip {
+  margin-left: 12px;
+  color: #909399;
+  font-size: 12px;
+}
+
+.ai-result-box {
+  padding: 12px;
+  background: #fffaf0;
+  border: 1px solid #f5dab1;
+  border-radius: 4px;
+}
+
+.ai-section {
+  margin-top: 10px;
+  color: #303133;
+  line-height: 22px;
+}
+
+.ai-section-title {
+  margin-bottom: 4px;
+  color: #b7791f;
+  font-weight: 600;
+}
+
+.ai-question-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.ai-actions {
+  margin-top: 12px;
+}
+</style>

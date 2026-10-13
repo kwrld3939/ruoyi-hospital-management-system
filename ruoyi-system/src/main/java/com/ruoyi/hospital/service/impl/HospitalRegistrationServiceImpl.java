@@ -68,6 +68,15 @@ public class HospitalRegistrationServiceImpl implements IHospitalRegistrationSer
     @Transactional(rollbackFor = Exception.class)
     public int insertHospitalRegistration(HospitalRegistration hospitalRegistration)
     {
+        String baseInfoError = checkRegistrationBaseInfo(hospitalRegistration);
+        if (StringUtils.isNotEmpty(baseInfoError))
+        {
+            throw new ServiceException("新增预约挂号失败，" + baseInfoError);
+        }
+        if (!checkPatientSourceUnique(hospitalRegistration))
+        {
+            throw new ServiceException("新增预约挂号失败，该患者已预约当前号源");
+        }
         fillRegistrationInfo(hospitalRegistration);
         hospitalRegistration.setRegistrationNo(generateRegistrationNo());
         hospitalRegistration.setRegistrationTime(new Date());
