@@ -1,7 +1,7 @@
 {
   "name": "ruoyi",
   "version": "3.9.2",
-  "description": "若依医院管理系统",
+  "description": "医院患者门诊管理系统",
   "author": "若依",
   "license": "MIT",
   "scripts": {

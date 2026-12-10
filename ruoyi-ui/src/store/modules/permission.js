@@ -31,11 +31,12 @@ const permission = {
   actions: {
     // 生成路由
     GenerateRoutes({ commit }) {
-      return new Promise(resolve => {
+      return new Promise((resolve, reject) => {
         // 向后端请求路由数据
         getRouters().then(res => {
-          const sdata = JSON.parse(JSON.stringify(res.data))
-          const rdata = JSON.parse(JSON.stringify(res.data))
+          const routes = removeRuoyiOfficialRoute(JSON.parse(JSON.stringify(res.data)))
+          const sdata = JSON.parse(JSON.stringify(routes))
+          const rdata = JSON.parse(JSON.stringify(routes))
           const sidebarRoutes = filterAsyncRouter(sdata)
           const rewriteRoutes = filterAsyncRouter(rdata, false, true)
           const asyncRoutes = filterDynamicRoutes(dynamicRoutes)
@@ -46,10 +47,21 @@ const permission = {
           commit('SET_DEFAULT_ROUTES', sidebarRoutes)
           commit('SET_TOPBAR_ROUTES', sidebarRoutes)
           resolve(rewriteRoutes)
-        })
+        }).catch(reject)
       })
     }
   }
+}
+
+function removeRuoyiOfficialRoute(routes) {
+  return routes
+    .filter(route => route.path !== 'http://ruoyi.vip' && route.meta?.title !== '若依官网')
+    .map(route => {
+      if (route.children) {
+        route.children = removeRuoyiOfficialRoute(route.children)
+      }
+      return route
+    })
 }
 
 // 遍历后台传来的路由字符串，转换为组件对象
