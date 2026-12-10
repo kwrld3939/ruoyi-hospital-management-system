@@ -28,6 +28,9 @@ public class HospitalDoctor extends BaseEntity
     @Excel(name = "科室名称")
     private String departmentName;
 
+    /** 仅查询所属科室仍有效的医生 */
+    private Boolean activeDepartmentOnly;
+
     /** 组织名称 */
     @Excel(name = "组织名称")
     private String deptName;
@@ -102,6 +105,16 @@ public class HospitalDoctor extends BaseEntity
     public void setDepartmentName(String departmentName)
     {
         this.departmentName = departmentName;
+    }
+
+    public Boolean getActiveDepartmentOnly()
+    {
+        return activeDepartmentOnly;
+    }
+
+    public void setActiveDepartmentOnly(Boolean activeDepartmentOnly)
+    {
+        this.activeDepartmentOnly = activeDepartmentOnly;
     }
 
     public String getDeptName()

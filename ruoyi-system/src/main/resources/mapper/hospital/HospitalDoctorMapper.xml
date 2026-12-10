@@ -66,6 +66,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="status != null and status != ''">
                 AND hd.status = #{status}
             </if>
+            <if test="activeDepartmentOnly != null and activeDepartmentOnly">
+                AND EXISTS (
+                    select 1
+                    from hospital_department hdep_active
+                    where hdep_active.department_id = hd.department_id
+                      and hdep_active.del_flag = '0'
+                )
+            </if>
             ${params.dataScope}
         </where>
         order by hd.doctor_id desc

@@ -1,9 +1,10 @@
 <template>
   <div class="app-container doctor-workbench" v-loading="loading">
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" label-width="72px" class="workbench-filter">
-      <el-form-item v-if="$auth.hasRole('admin')" label="医生" prop="doctorId">
-        <el-select v-model="queryParams.doctorId" placeholder="输入姓名或编码搜索" clearable filterable remote reserve-keyword
-                   :remote-method="remoteDoctors" :loading="doctorLoading" style="width: 260px" @change="handleQuery">
+        <el-form-item v-if="$auth.hasRole('admin')" label="医生" prop="doctorId">
+          <el-select v-model="queryParams.doctorId" placeholder="输入姓名或编码搜索" clearable filterable remote reserve-keyword
+                     :remote-method="remoteDoctors" :loading="doctorLoading" style="width: 260px" @change="handleQuery"
+                     @visible-change="handleDoctorDropdownVisible">
           <el-option v-for="item in doctorOptions" :key="item.doctorId" :label="formatDoctorLabel(item)" :value="item.doctorId" />
         </el-select>
       </el-form-item>
@@ -208,7 +209,7 @@ export default {
     },
     loadDefaultDoctors() {
       this.doctorLoading = true
-      listDoctor({ pageNum: 1, pageSize: 20, status: "0" }).then(response => {
+      listDoctor({ pageNum: 1, pageSize: 20, status: "0", activeDepartmentOnly: true }).then(response => {
         this.doctorOptions = response.rows || []
         if (!this.queryParams.doctorId && this.doctorOptions.length > 0) {
           this.queryParams.doctorId = this.doctorOptions[0].doctorId
@@ -221,7 +222,7 @@ export default {
     remoteDoctors(keyword) {
       clearTimeout(this.doctorTimer)
       this.doctorTimer = setTimeout(() => {
-        const query = { pageNum: 1, pageSize: 20, status: "0" }
+        const query = { pageNum: 1, pageSize: 20, status: "0", activeDepartmentOnly: true }
         if (keyword && keyword.trim()) {
           query.doctorKeyword = keyword.trim()
         }
@@ -232,6 +233,11 @@ export default {
           this.doctorLoading = false
         })
       }, 300)
+    },
+    handleDoctorDropdownVisible(visible) {
+      if (visible) {
+        this.remoteDoctors("")
+      }
     },
     getWorkbench() {
       if (this.isAdmin && !this.queryParams.doctorId) {

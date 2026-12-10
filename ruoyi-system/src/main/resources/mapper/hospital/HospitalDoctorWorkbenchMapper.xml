@@ -65,7 +65,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select hdoc.doctor_id, hdoc.department_id, hd.department_name,
                hdoc.doctor_code, hdoc.doctor_name
         from hospital_doctor hdoc
-        left join hospital_department hd on hdoc.department_id = hd.department_id
+        inner join hospital_department hd on hdoc.department_id = hd.department_id
+                                         and hd.del_flag = '0'
         where hdoc.del_flag = '0'
           and hdoc.doctor_id = #{doctorId}
         limit 1
@@ -75,7 +76,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select hdoc.doctor_id, hdoc.department_id, hd.department_name,
                hdoc.doctor_code, hdoc.doctor_name
         from hospital_doctor hdoc
-        left join hospital_department hd on hdoc.department_id = hd.department_id
+        inner join hospital_department hd on hdoc.department_id = hd.department_id
+                                         and hd.del_flag = '0'
         where hdoc.del_flag = '0'
           and hdoc.user_id = #{userId}
         limit 1
