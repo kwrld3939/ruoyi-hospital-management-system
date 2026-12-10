@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.hospital.mapper.HospitalTriageRecordMapper">
+
+    <resultMap type="HospitalTriageRecord" id="HospitalTriageRecordResult">
+        <id     property="triageId"                  column="triage_id"                  />
+        <result property="patientId"                 column="patient_id"                 />
+        <result property="chiefComplaint"            column="chief_complaint"            />
+        <result property="recommendedDepartmentId"   column="recommended_department_id"  />
+        <result property="recommendedDepartmentName" column="recommended_department_name"/>
+        <result property="actualDepartmentId"        column="actual_department_id"       />
+        <result property="actualDepartmentName"      column="actual_department_name"     />
+        <result property="adopted"                   column="adopted"                    />
+        <result property="emergency"                 column="emergency"                  />
+        <result property="fallbackUsed"              column="fallback_used"              />
+        <result property="durationMs"                column="duration_ms"                />
+        <result property="operatorId"                column="operator_id"                />
+        <result property="operatorName"              column="operator_name"              />
+        <result property="createTime"                column="create_time"                />
+        <result property="updateTime"                column="update_time"                />
+    </resultMap>
+
+    <insert id="insertHospitalTriageRecord" parameterType="HospitalTriageRecord" useGeneratedKeys="true" keyProperty="triageId">
+        insert into hospital_triage_record (
+            patient_id, chief_complaint,
+            recommended_department_id, recommended_department_name,
+            actual_department_id, actual_department_name,
+            adopted, emergency, fallback_used, duration_ms,
+            operator_id, operator_name, create_time, update_time
+        ) values (
+            #{patientId}, #{chiefComplaint},
+            #{recommendedDepartmentId}, #{recommendedDepartmentName},
+            #{actualDepartmentId}, #{actualDepartmentName},
+            #{adopted}, #{emergency}, #{fallbackUsed}, #{durationMs},
+            #{operatorId}, #{operatorName}, sysdate(), sysdate()
+        )
+    </insert>
+
+    <update id="confirmHospitalTriageRecord" parameterType="HospitalTriageRecord">
+        update hospital_triage_record
+        set actual_department_id = #{actualDepartmentId},
+            actual_department_name = #{actualDepartmentName},
+            adopted = case
+                        when recommended_department_id is not null
+                             and recommended_department_id = #{actualDepartmentId}
+                        then '1'
+                        else '2'
+                      end,
+            update_time = sysdate()
+        where triage_id = #{triageId}
+    </update>
+
+    <select id="selectHospitalTriageStats" resultType="java.util.LinkedHashMap">
+        select count(1) as total,
+               coalesce(sum(case when adopted = '1' then 1 else 0 end), 0) as adoptedCount,
+               coalesce(sum(case when adopted = '2' then 1 else 0 end), 0) as rejectedCount,
+               coalesce(sum(case when adopted = '0' then 1 else 0 end), 0) as pendingCount,
+               coalesce(sum(case when emergency = '1' then 1 else 0 end), 0) as emergencyCount,
+               coalesce(sum(case when fallback_used = '1' then 1 else 0 end), 0) as fallbackCount,
+               coalesce(round(avg(duration_ms)), 0) as avgDurationMs
+        from hospital_triage_record
+    </select>
+
+</mapper>

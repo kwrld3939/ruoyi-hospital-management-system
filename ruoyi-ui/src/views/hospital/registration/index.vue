@@ -262,7 +262,7 @@ import { listSource } from "@/api/hospital/source"
 import { listDepartment } from "@/api/hospital/department"
 import { listDoctor } from "@/api/hospital/doctor"
 import { parseTime } from "@/utils/ruoyi"
-import { generateTriage } from "@/api/hospital/ai"
+import { generateTriage, confirmTriage } from "@/api/hospital/ai"
 
 export default {
   name: "HospitalRegistration",
@@ -290,6 +290,7 @@ export default {
       triagePatientTimer: null,
       triageResult: null,
       triageSelectedIndex: 0,
+      pendingTriageId: undefined,
       triagePatient: null,
       triagePatientOptions: [],
       triageForm: {},
@@ -515,6 +516,7 @@ export default {
       }
       this.formPatientOptions = []
       this.sourceOptions = []
+      this.pendingTriageId = undefined
       this.resetForm("form")
     },
     handleQuery() {
@@ -611,6 +613,7 @@ export default {
         this.$modal.msgWarning("请先选择患者")
         return
       }
+      const triageId = this.triageResult ? this.triageResult.triageId : undefined
       this.triageOpen = false
       this.handleAdd()
       this.$nextTick(() => {
@@ -620,12 +623,25 @@ export default {
         this.form.patientPhone = patient.phone
         this.form.departmentId = department.departmentId
         this.formPatientOptions = patient.patientId ? [patient] : []
+        this.pendingTriageId = triageId
         this.getSourceOptions(() => {
           if (!this.sourceOptions.length) {
             this.$modal.msgWarning("该科室今日暂无可用号源，可换科室或改日期")
           }
         })
       })
+    },
+    confirmTriageAdoption() {
+      const triageId = this.pendingTriageId
+      this.pendingTriageId = undefined
+      if (!triageId || !this.form.departmentId) {
+        return
+      }
+      confirmTriage({
+        triageId: triageId,
+        departmentId: this.form.departmentId,
+        departmentName: this.form.departmentName
+      }).catch(() => {})
     },
     handleSelectionChange(selection) {
       this.ids = selection.map(item => item.registrationId)
@@ -653,6 +669,7 @@ export default {
           } else {
             addRegistration(this.form).then(() => {
               this.$modal.msgSuccess("新增成功")
+              this.confirmTriageAdoption()
               this.open = false
               this.getList()
             })

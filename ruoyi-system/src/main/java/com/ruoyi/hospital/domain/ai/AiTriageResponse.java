@@ -28,6 +28,19 @@ public class AiTriageResponse
     /** 风险提示 */
     private String riskWarning;
 
+    /** 导诊记录ID，用于后续回填实际挂号科室与采纳情况 */
+    private Long triageId;
+
+    public Long getTriageId()
+    {
+        return triageId;
+    }
+
+    public void setTriageId(Long triageId)
+    {
+        this.triageId = triageId;
+    }
+
     public Boolean getEmergency()
     {
         return emergency;

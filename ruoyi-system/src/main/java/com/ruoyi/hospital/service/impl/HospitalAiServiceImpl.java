@@ -16,6 +16,7 @@ import com.ruoyi.hospital.config.HospitalAiProperties;
 import com.ruoyi.hospital.domain.HospitalDepartment;
 import com.ruoyi.hospital.domain.HospitalPatient;
 import com.ruoyi.hospital.domain.HospitalRegistration;
+import com.ruoyi.hospital.domain.HospitalTriageRecord;
 import com.ruoyi.hospital.domain.ai.AiTriageRequest;
 import com.ruoyi.hospital.domain.ai.AiTriageResponse;
 import com.ruoyi.hospital.domain.ai.AiTriageResponse.DepartmentRecommendation;
@@ -27,6 +28,7 @@ import com.ruoyi.hospital.service.IHospitalAiService;
 import com.ruoyi.hospital.service.IHospitalDepartmentService;
 import com.ruoyi.hospital.service.IHospitalPatientService;
 import com.ruoyi.hospital.service.IHospitalRegistrationService;
+import com.ruoyi.hospital.service.IHospitalTriageService;
 import com.ruoyi.hospital.support.TriageRuleEngine;
 
 /**
@@ -61,6 +63,9 @@ public class HospitalAiServiceImpl implements IHospitalAiService
 
     @Autowired
     private IHospitalPatientService hospitalPatientService;
+
+    @Autowired
+    private IHospitalTriageService hospitalTriageService;
 
     @Override
     public HospitalAiStatus getStatus()
@@ -117,12 +122,28 @@ public class HospitalAiServiceImpl implements IHospitalAiService
             throw new ServiceException("暂无可用临床科室，请先在科室管理中维护科室");
         }
 
+        long startedAt = System.currentTimeMillis();
+        AiTriageResponse response;
         // 急危重症前置判断：命中红旗症状不调用大模型
         if (TriageRuleEngine.isEmergency(request.getChiefComplaint()))
         {
-            return TriageRuleEngine.emergency(departments);
+            response = TriageRuleEngine.emergency(departments);
+        }
+        else
+        {
+            response = generateByModelOrFallback(request, departments, patientContext);
         }
 
+        recordTriage(request, response, System.currentTimeMillis() - startedAt);
+        return response;
+    }
+
+    /**
+     * 优先调用大模型；超时、异常或输出非法时退回关键词规则。
+     */
+    private AiTriageResponse generateByModelOrFallback(AiTriageRequest request, List<HospitalDepartment> departments,
+            String patientContext)
+    {
         try
         {
             AiTriageResponse response = aiProvider.generateTriage(request, departments, patientContext);
@@ -145,6 +166,26 @@ public class HospitalAiServiceImpl implements IHospitalAiService
             AiTriageResponse fallback = TriageRuleEngine.fallback(request.getChiefComplaint(), departments);
             fallback.setFallbackUsed(Boolean.TRUE);
             return fallback;
+        }
+    }
+
+    /**
+     * 写入导诊记录，失败不阻断导诊结果返回。
+     */
+    private void recordTriage(AiTriageRequest request, AiTriageResponse response, long durationMs)
+    {
+        try
+        {
+            HospitalTriageRecord record = hospitalTriageService.recordTriage(request.getPatientId(),
+                request.getChiefComplaint(), response, durationMs);
+            if (record != null)
+            {
+                response.setTriageId(record.getTriageId());
+            }
+        }
+        catch (Exception e)
+        {
+            log.warn("导诊记录写入失败，不影响本次导诊结果：{}", e.getMessage());
         }
     }
 
