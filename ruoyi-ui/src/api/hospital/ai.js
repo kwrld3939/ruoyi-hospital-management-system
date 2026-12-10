@@ -16,3 +16,12 @@ export function generateVisitDraft(data) {
     data: data
   })
 }
+
+// 智能导诊：根据患者年龄、性别与主诉推荐科室
+export function generateTriage(data) {
+  return request({
+    url: '/hospital/ai/triage',
+    method: 'post',
+    data: data
+  })
+}

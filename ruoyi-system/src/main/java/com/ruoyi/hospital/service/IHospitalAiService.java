@@ -1,5 +1,7 @@
 package com.ruoyi.hospital.service;
 
+import com.ruoyi.hospital.domain.ai.AiTriageRequest;
+import com.ruoyi.hospital.domain.ai.AiTriageResponse;
 import com.ruoyi.hospital.domain.ai.AiVisitDraftRequest;
 import com.ruoyi.hospital.domain.ai.AiVisitDraftResponse;
 import com.ruoyi.hospital.domain.ai.HospitalAiStatus;
@@ -18,4 +20,9 @@ public interface IHospitalAiService
      * 生成接诊辅助建议。
      */
     AiVisitDraftResponse generateVisitDraft(AiVisitDraftRequest request);
+
+    /**
+     * 智能导诊：根据患者年龄、性别与主诉推荐科室。
+     */
+    AiTriageResponse generateTriage(AiTriageRequest request);
 }

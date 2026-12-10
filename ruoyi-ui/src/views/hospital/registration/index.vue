@@ -62,6 +62,9 @@
         <el-button type="primary" plain icon="el-icon-plus" size="mini" @click="handleAdd" v-hasPermi="['hospital:registration:add']">新增</el-button>
       </el-col>
       <el-col :span="1.5">
+        <el-button type="success" plain icon="el-icon-magic-stick" size="mini" @click="openTriage" v-hasPermi="['hospital:registration:add']">智能导诊</el-button>
+      </el-col>
+      <el-col :span="1.5">
         <el-button type="danger" plain icon="el-icon-delete" size="mini" :disabled="multiple" @click="handleDelete" v-hasPermi="['hospital:registration:remove']">删除</el-button>
       </el-col>
       <el-col :span="1.5">
@@ -190,6 +193,65 @@
         <el-button @click="cancel">取 消</el-button>
       </div>
     </el-dialog>
+
+    <el-dialog title="智能导诊" :visible.sync="triageOpen" width="680px" append-to-body @close="resetTriage">
+      <el-form ref="triageForm" :model="triageForm" :rules="triageRules" label-width="80px">
+        <el-form-item label="患者" prop="patientId">
+          <el-select v-model="triageForm.patientId" placeholder="输入姓名或编码搜索" clearable filterable remote reserve-keyword
+                     :remote-method="remoteTriagePatients" :loading="triagePatientLoading" style="width: 100%"
+                     @change="handleTriagePatientChange">
+            <el-option
+              v-for="item in triagePatientOptions"
+              :key="item.patientId"
+              :label="item.patientName + '（' + item.patientCode + '）'"
+              :value="item.patientId"
+            />
+          </el-select>
+          <div v-if="triagePatientText" class="triage-patient-info">{{ triagePatientText }}</div>
+        </el-form-item>
+        <el-form-item label="主诉" prop="chiefComplaint">
+          <el-input v-model="triageForm.chiefComplaint" type="textarea" :rows="3" maxlength="500" show-word-limit
+                    placeholder="例如：咳嗽三天，有黄痰，白天加重" />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" :loading="triageLoading" @click="handleTriage">AI 辅助决策</el-button>
+          <span class="triage-tip">根据患者年龄、性别与主诉推荐科室，仅供参考</span>
+        </el-form-item>
+      </el-form>
+
+      <div v-if="triageResult" class="triage-result">
+        <el-alert v-if="triageResult.emergency" :title="triageResult.emergencyAdvice || '疑似急危重症，请立即前往急诊'"
+                  type="error" show-icon :closable="false" />
+        <div class="triage-section">
+          <div class="triage-section-title">
+            推荐科室
+            <el-tag v-if="triageResult.fallbackUsed" size="mini" type="info">规则兜底</el-tag>
+          </div>
+          <div v-if="(triageResult.departments || []).length === 0" class="triage-empty">未匹配到合适科室，建议现场分诊</div>
+          <div v-for="(item, index) in triageResult.departments || []" :key="index"
+               class="triage-department" :class="{ active: triageSelectedIndex === index }"
+               @click="triageSelectedIndex = index">
+            <div class="triage-department-name">{{ index + 1 }}. {{ item.departmentName }}</div>
+            <div class="triage-department-reason">{{ item.reason || '模型未给出理由' }}</div>
+          </div>
+        </div>
+        <div v-if="(triageResult.followUpQuestions || []).length > 0" class="triage-section">
+          <div class="triage-section-title">建议追问</div>
+          <ul class="triage-question-list">
+            <li v-for="(item, index) in triageResult.followUpQuestions" :key="index">{{ item }}</li>
+          </ul>
+        </div>
+        <el-alert v-if="triageResult.riskWarning" :title="triageResult.riskWarning" type="warning" show-icon :closable="false" />
+        <div class="triage-actions">
+          <el-button type="primary" :disabled="!selectedTriageDepartment" @click="goRegistrationFromTriage">去挂号</el-button>
+          <el-button @click="triageResult = null">重新导诊</el-button>
+        </div>
+      </div>
+
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="triageOpen = false">关 闭</el-button>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -200,6 +262,7 @@ import { listSource } from "@/api/hospital/source"
 import { listDepartment } from "@/api/hospital/department"
 import { listDoctor } from "@/api/hospital/doctor"
 import { parseTime } from "@/utils/ruoyi"
+import { generateTriage } from "@/api/hospital/ai"
 
 export default {
   name: "HospitalRegistration",
@@ -221,6 +284,23 @@ export default {
       sourceLoading: false,
       queryDoctorTimer: null,
       formPatientTimer: null,
+      triageOpen: false,
+      triageLoading: false,
+      triagePatientLoading: false,
+      triagePatientTimer: null,
+      triageResult: null,
+      triageSelectedIndex: 0,
+      triagePatient: null,
+      triagePatientOptions: [],
+      triageForm: {},
+      triageRules: {
+        patientId: [
+          { required: true, message: "患者不能为空", trigger: "change" }
+        ],
+        chiefComplaint: [
+          { required: true, message: "主诉不能为空", trigger: "blur" }
+        ]
+      },
       timeSlotOptions: [
         { label: "上午", value: "1" },
         { label: "下午", value: "2" },
@@ -247,6 +327,32 @@ export default {
           { required: true, message: "号源不能为空", trigger: "change" }
         ]
       }
+    }
+  },
+  computed: {
+    triagePatientText() {
+      const patient = this.triagePatient
+      if (!patient) {
+        return ""
+      }
+      const parts = [patient.patientName]
+      if (patient.gender === "0") {
+        parts.push("男")
+      } else if (patient.gender === "1") {
+        parts.push("女")
+      }
+      const age = this.calcAge(patient.birthDate)
+      if (age !== null) {
+        parts.push(age + "岁")
+      }
+      if (patient.phone) {
+        parts.push(patient.phone)
+      }
+      return parts.filter(Boolean).join(" · ")
+    },
+    selectedTriageDepartment() {
+      const departments = (this.triageResult && this.triageResult.departments) || []
+      return departments[this.triageSelectedIndex] || null
     }
   },
   created() {
@@ -305,7 +411,7 @@ export default {
         })
       }, 300)
     },
-    getSourceOptions() {
+    getSourceOptions(callback) {
       const query = {
         pageNum: 1,
         pageSize: 20,
@@ -332,6 +438,9 @@ export default {
       listSource(query).then(response => {
         this.sourceOptions = response.rows || []
         this.sourceLoading = false
+        if (typeof callback === "function") {
+          callback()
+        }
       }).catch(() => {
         this.sourceLoading = false
       })
@@ -425,6 +534,99 @@ export default {
       this.open = true
       this.title = "添加预约挂号"
     },
+    calcAge(birthDate) {
+      if (!birthDate) {
+        return null
+      }
+      const birth = new Date(birthDate)
+      if (isNaN(birth.getTime())) {
+        return null
+      }
+      const today = new Date()
+      let age = today.getFullYear() - birth.getFullYear()
+      const monthDiff = today.getMonth() - birth.getMonth()
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+        age--
+      }
+      return age >= 0 ? age : null
+    },
+    openTriage() {
+      this.resetTriage()
+      this.triageOpen = true
+    },
+    resetTriage() {
+      this.triageLoading = false
+      this.triageResult = null
+      this.triageSelectedIndex = 0
+      this.triagePatient = null
+      this.triagePatientOptions = []
+      this.triageForm = { patientId: undefined, chiefComplaint: undefined }
+      this.resetForm("triageForm")
+    },
+    remoteTriagePatients(keyword) {
+      clearTimeout(this.triagePatientTimer)
+      this.triagePatientTimer = setTimeout(() => {
+        if (!keyword || !keyword.trim()) {
+          this.triagePatientOptions = []
+          return
+        }
+        this.triagePatientLoading = true
+        listPatient({ pageNum: 1, pageSize: 20, status: "0", patientKeyword: keyword.trim() }).then(response => {
+          this.triagePatientOptions = response.rows || []
+          this.triagePatientLoading = false
+        }).catch(() => {
+          this.triagePatientLoading = false
+        })
+      }, 300)
+    },
+    handleTriagePatientChange(value) {
+      const patient = this.triagePatientOptions.find(item => item.patientId === value)
+      this.triagePatient = patient || null
+    },
+    handleTriage() {
+      this.$refs["triageForm"].validate(valid => {
+        if (!valid) {
+          return
+        }
+        this.triageLoading = true
+        generateTriage({
+          patientId: this.triageForm.patientId,
+          chiefComplaint: (this.triageForm.chiefComplaint || "").trim()
+        }).then(response => {
+          this.triageResult = response.data || {}
+          this.triageSelectedIndex = 0
+          this.$modal.msgSuccess("导诊建议生成成功")
+        }).finally(() => {
+          this.triageLoading = false
+        })
+      })
+    },
+    goRegistrationFromTriage() {
+      const department = this.selectedTriageDepartment
+      if (!department) {
+        return
+      }
+      const patient = this.triagePatient || {}
+      if (!patient.patientId) {
+        this.$modal.msgWarning("请先选择患者")
+        return
+      }
+      this.triageOpen = false
+      this.handleAdd()
+      this.$nextTick(() => {
+        this.form.patientId = patient.patientId
+        this.form.patientName = patient.patientName
+        this.form.patientCode = patient.patientCode
+        this.form.patientPhone = patient.phone
+        this.form.departmentId = department.departmentId
+        this.formPatientOptions = patient.patientId ? [patient] : []
+        this.getSourceOptions(() => {
+          if (!this.sourceOptions.length) {
+            this.$modal.msgWarning("该科室今日暂无可用号源，可换科室或改日期")
+          }
+        })
+      })
+    },
     handleSelectionChange(selection) {
       this.ids = selection.map(item => item.registrationId)
       this.single = selection.length != 1
@@ -481,3 +683,67 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.triage-patient-info {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #606266;
+}
+.triage-tip {
+  margin-left: 10px;
+  font-size: 12px;
+  color: #909399;
+}
+.triage-result {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid #ebeef5;
+}
+.triage-section {
+  margin: 12px 0;
+}
+.triage-section-title {
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: #303133;
+}
+.triage-department {
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.triage-department:hover {
+  border-color: #409eff;
+}
+.triage-department.active {
+  border-color: #409eff;
+  background: #ecf5ff;
+}
+.triage-department-name {
+  font-weight: 600;
+  color: #303133;
+}
+.triage-department-reason {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #606266;
+}
+.triage-question-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: #606266;
+}
+.triage-empty {
+  font-size: 13px;
+  color: #909399;
+}
+.triage-actions {
+  margin-top: 12px;
+  text-align: right;
+}
+</style>

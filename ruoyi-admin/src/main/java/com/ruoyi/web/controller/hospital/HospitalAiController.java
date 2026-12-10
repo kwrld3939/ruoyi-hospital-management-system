@@ -12,6 +12,7 @@ import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.hospital.domain.ai.AiTriageRequest;
 import com.ruoyi.hospital.domain.ai.AiVisitDraftRequest;
 import com.ruoyi.hospital.service.IHospitalAiService;
 
@@ -44,5 +45,18 @@ public class HospitalAiController extends BaseController
     public AjaxResult visitDraft(@Validated @RequestBody AiVisitDraftRequest request)
     {
         return success(hospitalAiService.generateVisitDraft(request));
+    }
+
+    /**
+     * 智能导诊：根据患者年龄、性别与主诉推荐科室。
+     *
+     * <p>入口在预约挂号页，权限沿用「新增挂号」，不单独建菜单。</p>
+     */
+    @PreAuthorize("@ss.hasPermi('hospital:registration:add')")
+    @Log(title = "AI智能导诊", businessType = BusinessType.OTHER)
+    @PostMapping("/triage")
+    public AjaxResult triage(@Validated @RequestBody AiTriageRequest request)
+    {
+        return success(hospitalAiService.generateTriage(request));
     }
 }
