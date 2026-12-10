@@ -139,7 +139,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <update id="decreaseRemainNum" parameterType="Long">
         update hospital_schedule_source
         set remain_num = remain_num - 1,
-            status = case when remain_num - 1 = 0 then '2' else status end,
+            status = case when remain_num = 0 then '2' else status end,
             update_time = sysdate()
         where source_id = #{sourceId}
           and del_flag = '0'
