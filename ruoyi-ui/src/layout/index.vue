@@ -8,13 +8,14 @@
         <tags-view v-if="needTagsView"/>
       </div>
       <app-main/>
+      <copyright/>
       <settings ref="settingRef"/>
     </div>
   </div>
 </template>
 
 <script>
-import { AppMain, Navbar, Settings, Sidebar, TagsView } from './components'
+import { AppMain, Copyright, Navbar, Settings, Sidebar, TagsView } from './components'
 import ResizeMixin from './mixin/ResizeHandler'
 import { mapState } from 'vuex'
 import variables from '@/assets/styles/variables.scss'
@@ -23,6 +24,7 @@ export default {
   name: 'Layout',
   components: {
     AppMain,
+    Copyright,
     Navbar,
     Settings,
     Sidebar,
